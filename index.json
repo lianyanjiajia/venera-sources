@@ -1,0 +1,9 @@
+[
+  {
+    "name": "紳士漫畫",
+    "fileName": "wnacg.js",
+    "key": "wnacg",
+    "version": "1.0.7",
+    "description": "紳士漫畫（支持 wnacglink.com 自动刷新域名、WebView 滑块登录与 Cookie 登录）"
+  }
+]
