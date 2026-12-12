@@ -47,5 +47,12 @@
     "key": "hitomi",
     "version": "1.1.4",
     "description": "hitomi.la 漫画源（封面/缩略图/正文切换为 WebP 格式修复图片无法解码，全站仅显示日语与中文作品）"
+  },
+  {
+    "name": "DLsite 同人(漫画/CG)",
+    "fileName": "dlsite.js",
+    "key": "dlsite",
+    "version": "1.0.0",
+    "description": "DLsite 男性向 18X 同人分区（漫画 MNG / CG ICG），支持新作探索、分类筛选、多时段榜单、站内搜索与官方试阅图浏览；详情页将清洗标题、RJ号、社团与画师/作者写入 Tag，方便长按复制去全源聚合搜索"
   }
 ]
