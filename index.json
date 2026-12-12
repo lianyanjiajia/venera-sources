@@ -10,14 +10,14 @@
     "name": "nhentai",
     "fileName": "nhentai.js",
     "key": "nhentai",
-    "version": "1.1.3",
-    "description": "nhentai（API v2 适配，修复 WebView 登录判定与 access_token/localStorage 同步，支持 Cookie / API Key 登录）"
+    "version": "1.1.4",
+    "description": "nhentai（API v2 适配，修复 WebView/Cookie/API Key 登录，支持同步官网账户 Tag 屏蔽）"
   },
   {
     "name": "Lanraragi",
     "fileName": "lanraragi.js",
     "key": "lanraragi",
-    "version": "1.2.4",
-    "description": "LANraragi 本地漫画服务器源（新增探索页「随机浏览」、搜索「随机」排序及可配置每页随机数量）"
+    "version": "1.2.5",
+    "description": "LANraragi 本地漫画服务器源（支持随机浏览、网络收藏显示与管理自定义分类）"
   }
 ]

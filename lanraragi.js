@@ -2,7 +2,7 @@
 class Lanraragi extends ComicSource {
     name = "Lanraragi"
     key = "lanraragi"
-    version = "1.2.4"
+    version = "1.2.5"
     minAppVersion = "1.4.0"
     url = "https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/lanraragi.js"
 
@@ -19,7 +19,7 @@ class Lanraragi extends ComicSource {
     }
 
     get headers() {
-        const raw = this.loadSetting('apiKey')
+        const raw = (this.loadSetting('apiKey') || this.loadData('loginApiKey') || '').trim()
         const headers = {}
         if (raw) {
             headers.Authorization = "Bearer " + Convert.encodeBase64(Convert.encodeUtf8(raw))
@@ -31,16 +31,31 @@ class Lanraragi extends ComicSource {
     account = {
       loginWithCookies: {
         fields: ["apiKey"],
-        validate: function(cookies) {
-          var provided = (cookies && cookies.length > 0) ? cookies[0] : '';
-          if (provided && provided.length > 0) {
-            return true;
+        validate: async (cookies) => {
+          const provided = (cookies && cookies.length > 0) ? String(cookies[0] || '').trim() : '';
+          if (!provided) {
+            return false;
           }
-          return false;
+          const noKey = provided.toLowerCase() === 'none' || provided.toLowerCase() === 'guest';
+          if (noKey) {
+            this.deleteData("loginApiKey");
+          } else {
+            this.saveData("loginApiKey", provided);
+          }
+          try {
+            await this._refreshCategories();
+            return true;
+          } catch (_) {
+            if (!noKey) {
+              this.deleteData("loginApiKey");
+            }
+            return false;
+          }
         }
       },
-      logout: function() {
+      logout: () => {
         this.deleteData("account");
+        this.deleteData("loginApiKey");
       }
     }
 
@@ -149,28 +164,36 @@ class Lanraragi extends ComicSource {
         return out
     }
 
+    _saveCategoriesData(data) {
+        const list = Array.isArray(data) ? data : []
+        this.saveData('categories', list)
+        this.saveData('categories_ts', Date.now())
+        const staticCats = list.filter(
+            c => c && (c.search === "" || c.search === null || typeof c.search === 'undefined' || String(c.search).trim() === "")
+        )
+        this.saveData('favorites', staticCats)
+        this.saveData('favorites_ts', Date.now())
+        return { categories: list, favorites: staticCats }
+    }
+
+    async _refreshCategories() {
+        const url = `${this.baseUrl}/api/categories`
+        const res = await Network.get(url, this.headers)
+        if (res.status !== 200) throw `Invalid status code: ${res.status}`
+        let data = []
+        try { data = JSON.parse(res.body) } catch (_) { data = [] }
+        if (!Array.isArray(data)) data = []
+        return this._saveCategoriesData(data)
+    }
+
     async init() {
         try {
-            const url = `${this.baseUrl}/api/categories`
-            const res = await Network.get(url, this.headers)
-            if (res.status !== 200) { this.saveData('categories', []); return }
-            let data = []
-            try { data = JSON.parse(res.body) } catch (_) { data = [] }
-            if (!Array.isArray(data)) data = []
-            // Save full categories list
-            this.saveData('categories', data)
-            this.saveData('categories_ts', Date.now())
-
-            if (Array.isArray(data)) {
-                const favorites = Array.isArray(data)
-                    ? data.filter(c => c && (c.search === "" || c.search === null || typeof c.search === 'undefined'))
-                    : []
-                this.saveData('favorites', favorites)
-                this.saveData('favorites_ts', Date.now())
-            } else {
-                this.saveData('favorites', [])
+            await this._refreshCategories()
+        } catch (_) {
+            if (!Array.isArray(this.loadData('categories'))) {
+                this.saveData('categories', [])
             }
-        } catch (_) { this.saveData('categories', []) }
+        }
     }
 
     _getRandomCount() {
@@ -305,21 +328,7 @@ class Lanraragi extends ComicSource {
             if (res.status !== 200) throw `Invalid status code: ${res.status}`
             const data = JSON.parse(res.body)
             const list = Array.isArray(data.data) ? data.data : []
-            const comics = list.map(item => {
-                const cover = `${base}/api/archives/${item.arcid}/thumbnail`
-                const tags = this._cleanListTags(item.tags)
-                const tagRating = this._extractRatingFromTags(item.tags)
-                const stars = this._toStarsFromValue(tagRating ?? null)
-                return new Comic({
-                    id: item.arcid,
-                    title: item.title || item.filename || item.arcid,
-                    subTitle: '',
-                    cover,
-                    tags,
-                    description: '页数: ' + (item.pagecount || '') + ' | 新: ' + (item.isnew || '') + ' | 扩展: ' + (item.extension || ''),
-                    stars
-                })
-            })
+            const comics = list.map(item => this._parseArchiveItem(item, base))
 
             const returned = list.length
             this._updateStart(key, returned)
@@ -453,59 +462,52 @@ class Lanraragi extends ComicSource {
             }
 
             if (res.status !== 200 && res.status !== 204) throw `Invalid status code: ${res.status}`
+            try { await this._refreshCategories() } catch (_) {}
             return 'ok'
         },
 
         loadFolders: async (comicId) => {
-            const data = this.loadData('favorites')
+            let data = null
+            try {
+                const fresh = await this._refreshCategories()
+                data = fresh.favorites
+            } catch (_) {
+                data = this.loadData('favorites')
+            }
+
             const folders = {}
+            const favorited = []
+            const added = new Set()
+
             if (Array.isArray(data)) {
                 for (const cat of data) {
                     if (!cat) continue
-                    const id = cat.id ?? cat._id ?? cat.name
-                    const label = cat.name ?? String(id)
-                    folders[String(id)] = label
+                    const id = String(cat.id ?? cat._id ?? cat.name)
+                    const label = cat.name ?? id
+                    folders[id] = label
+                    if (comicId && Array.isArray(cat.archives) && cat.archives.some(a => String(a) === String(comicId))) {
+                        added.add(id)
+                    }
                 }
             }
 
-            const favorited = []
-            if (comicId) {
+            if (comicId && added.size === 0) {
                 try {
                     const info = await this.comic.loadInfo(comicId)
-
-                    try {
-                        if (info && (info.isFavorite === true || info.isFavorite === 'true')) {
-                            // Prefer explicit folders array if provided by loadInfo
-                            const infoFolders = Array.isArray(info.folders) ? info.folders.map(f => String(f)) : null
-                            const added = new Set(favorited)
-                            if (infoFolders && infoFolders.length > 0) {
-                                for (const f of infoFolders) {
-                                    for (const [fid, fname] of Object.entries(folders)) {
-                                        if (f === fid || f === fname) {
-                                            added.add(fid)
-                                        }
-                                    }
-                                }
+                    if (info && (info.isFavorite === true || info.isFavorite === 'true')) {
+                        const infoFolders = Array.isArray(info.folders) ? info.folders.map(f => String(f)) : []
+                        for (const f of infoFolders) {
+                            for (const [fid, fname] of Object.entries(folders)) {
+                                if (f === fid || f === fname) added.add(fid)
                             }
-                            // assign deduped results back to favorited
-                            favorited.length = 0
-                            for (const v of added) favorited.push(v)
                         }
-                    } catch (_) {}
-
+                    }
                     const tags = info.tags || {}
-                    const possibleKeys = Object.keys(tags)
-                    for (const k of possibleKeys) {
-                        if (String(k).toLowerCase() === 'category') {
-                            const vals = tags[k]
-                            if (Array.isArray(vals)) {
-                                for (const v of vals) {
-                                    // try to match category id or name
-                                    for (const [fid, fname] of Object.entries(folders)) {
-                                        if (String(v) === fid || String(v) === fname) {
-                                            if (!favorited.includes(fid)) favorited.push(fid)
-                                        }
-                                    }
+                    for (const k of Object.keys(tags)) {
+                        if (String(k).toLowerCase() === 'category' && Array.isArray(tags[k])) {
+                            for (const v of tags[k]) {
+                                for (const [fid, fname] of Object.entries(folders)) {
+                                    if (String(v) === fid || String(v) === fname) added.add(fid)
                                 }
                             }
                         }
@@ -513,7 +515,37 @@ class Lanraragi extends ComicSource {
                 } catch (_) {}
             }
 
-            return { folders: folders, favorited: favorited }
+            for (const fid of added) favorited.push(fid)
+            return { folders, favorited }
+        },
+
+        addFolder: async (name) => {
+            const hdrs = this.headers || {}
+            if (!hdrs || Object.keys(hdrs).length === 0) {
+                throw 'API token required to modify favorites'
+            }
+            const cleanName = String(name || '').trim()
+            if (!cleanName) throw 'Folder name cannot be empty'
+            const base = (this.baseUrl || '').replace(/\/$/, '')
+            const url = `${base}/api/categories?name=${encodeURIComponent(cleanName)}`
+            const res = await Network.put(url, hdrs)
+            if (res.status !== 200 && res.status !== 201) throw `Invalid status code: ${res.status}`
+            try { await this._refreshCategories() } catch (_) {}
+            return 'ok'
+        },
+
+        deleteFolder: async (folderId) => {
+            const hdrs = this.headers || {}
+            if (!hdrs || Object.keys(hdrs).length === 0) {
+                throw 'API token required to modify favorites'
+            }
+            if (!folderId) throw 'Invalid folder id'
+            const base = (this.baseUrl || '').replace(/\/$/, '')
+            const url = `${base}/api/categories/${encodeURIComponent(String(folderId))}`
+            const res = await Network.delete(url, hdrs)
+            if (res.status !== 200 && res.status !== 204) throw `Invalid status code: ${res.status}`
+            try { await this._refreshCategories() } catch (_) {}
+            return 'ok'
         },
 
         loadComics: async (page, folder) => {

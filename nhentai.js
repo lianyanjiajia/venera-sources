@@ -7,7 +7,7 @@ class Nhentai extends ComicSource {
     // unique id of the source
     key = "nhentai"
 
-    version = "1.1.3"
+    version = "1.1.4"
 
     minAppVersion = "1.0.0"
 
@@ -20,12 +20,25 @@ class Nhentai extends ComicSource {
     thumbServer = "https://t3.nhentai.net"
     apiUserAgent = "Venera/1.0 (+https://github.com/venera-app/venera)"
     tagIdCache = {};
+    _blacklistIdSet = null;
+    _blacklistSyncedAt = 0;
 
     settings = {
         apiKey: {
             title: "API Key (Optional)",
             type: "input",
             default: "",
+        },
+        enableAccountBlacklist: {
+            title: "Enable Account Blacklist",
+            type: "switch",
+            default: true,
+        },
+        refreshBlacklist: {
+            title: "Refresh Account Blacklist",
+            type: "callback",
+            buttonText: "Refresh",
+            callback: () => this.refreshAccountBlacklist(true),
         },
     }
 
@@ -56,6 +69,10 @@ class Nhentai extends ComicSource {
             },
             onLoginSuccess: async () => {
                 await this.persistAuthFromCookies()
+                this.popularCache = null
+                try {
+                    await this.syncAccountBlacklist(true)
+                } catch (e) {}
             },
         },
 
@@ -83,6 +100,8 @@ class Nhentai extends ComicSource {
                     if (await testAuthHeader(`Key ${apiKey}`)) {
                         this.saveData("apiKeyToken", apiKey)
                         this.deleteData("accessToken")
+                        this.popularCache = null
+                        try { await this.syncAccountBlacklist(true) } catch (e) {}
                         return true
                     }
                     return false
@@ -114,6 +133,8 @@ class Nhentai extends ComicSource {
                     if (await testAuthHeader(`User ${token}`)) {
                         this.saveData("accessToken", token)
                         this.deleteData("apiKeyToken")
+                        this.popularCache = null
+                        try { await this.syncAccountBlacklist(true) } catch (e) {}
                         return true
                     }
                     return false
@@ -125,11 +146,15 @@ class Nhentai extends ComicSource {
                 if (await testAuthHeader(`User ${token}`)) {
                     this.saveData("accessToken", token)
                     this.deleteData("apiKeyToken")
+                    this.popularCache = null
+                    try { await this.syncAccountBlacklist(true) } catch (e) {}
                     return true
                 }
                 if (await testAuthHeader(`Key ${token}`)) {
                     this.saveData("apiKeyToken", token)
                     this.deleteData("accessToken")
+                    this.popularCache = null
+                    try { await this.syncAccountBlacklist(true) } catch (e) {}
                     return true
                 }
                 return false
@@ -144,6 +169,10 @@ class Nhentai extends ComicSource {
             this.deleteData("accessToken")
             this.deleteData("apiKeyToken")
             this.deleteData("_localStorage")
+            this.deleteData("blacklistTagIds")
+            this._blacklistIdSet = null
+            this._blacklistSyncedAt = 0
+            this.popularCache = null
         },
 
         // {string?} - register url
@@ -304,9 +333,147 @@ class Nhentai extends ComicSource {
         })
     }
 
-    parseComicListFromApi(data) {
+    isAccountBlacklistEnabled() {
+        return this.loadSetting("enableAccountBlacklist") !== false
+    }
+
+    hasAuthCredentials() {
+        return Boolean(this.getApiKey() || this.loadData("accessToken"))
+    }
+
+    _extractBlacklistIds(payload) {
+        const ids = []
+        const seen = new Set()
+        const pushId = (raw) => {
+            if (raw === null || raw === undefined) return
+            const s = String(raw).trim()
+            if (s && !seen.has(s)) {
+                seen.add(s)
+                ids.push(s)
+            }
+        }
+        const collectList = (arr) => {
+            if (!Array.isArray(arr)) return
+            for (const item of arr) {
+                if (item && typeof item === "object") {
+                    pushId(item.id ?? item.tag_id ?? item.tagId)
+                } else {
+                    pushId(item)
+                }
+            }
+        }
+        if (Array.isArray(payload)) {
+            collectList(payload)
+        } else if (payload && typeof payload === "object") {
+            for (const key of ["ids", "blacklist", "tags", "result", "data"]) {
+                if (Array.isArray(payload[key])) {
+                    collectList(payload[key])
+                }
+            }
+        }
+        return ids
+    }
+
+    _getCachedBlacklistSet() {
+        if (this._blacklistIdSet instanceof Set && this._blacklistIdSet.size > 0) {
+            return this._blacklistIdSet
+        }
+        const saved = this.loadData("blacklistTagIds")
+        if (Array.isArray(saved) && saved.length > 0) {
+            this._blacklistIdSet = new Set(saved.map(v => String(v)))
+            return this._blacklistIdSet
+        }
+        return new Set()
+    }
+
+    async syncAccountBlacklist(force = false) {
+        if (!this.hasAuthCredentials()) {
+            return new Set()
+        }
+        if (!force && this._blacklistIdSet instanceof Set && (Date.now() - this._blacklistSyncedAt < 10 * 60 * 1000)) {
+            return this._blacklistIdSet
+        }
+        try {
+            let res = await this.sendAuthRequest("GET", `${this.apiBaseUrl}/blacklist/ids`)
+            if (res.status !== 200) {
+                res = await this.sendAuthRequest("GET", `${this.apiBaseUrl}/blacklist`)
+            }
+            if (res.status === 200) {
+                const payload = JSON.parse(res.body || "[]")
+                const ids = this._extractBlacklistIds(payload)
+                this.saveData("blacklistTagIds", ids)
+                this._blacklistIdSet = new Set(ids)
+                this._blacklistSyncedAt = Date.now()
+                return this._blacklistIdSet
+            }
+        } catch (e) {
+            // Fall back to cached blacklist IDs on network failure.
+        }
+        return this._getCachedBlacklistSet()
+    }
+
+    async refreshAccountBlacklist(showDialog = false) {
+        this.popularCache = null
+        if (!this.hasAuthCredentials()) {
+            if (showDialog && typeof UI !== "undefined" && UI.showDialog) {
+                UI.showDialog(
+                    "Refresh Account Blacklist",
+                    "Please log in or configure an API Key first.",
+                    [{ text: "OK", callback: () => {} }]
+                )
+            }
+            return []
+        }
+        const set = await this.syncAccountBlacklist(true)
+        if (showDialog && typeof UI !== "undefined" && UI.showDialog) {
+            UI.showDialog(
+                "Refresh Account Blacklist",
+                `Synced ${set.size} blacklisted tags.`,
+                [{ text: "OK", callback: () => {} }]
+            )
+        }
+        return Array.from(set)
+    }
+
+    isItemBlacklisted(item) {
+        if (!item || !this.isAccountBlacklistEnabled()) {
+            return false
+        }
+        if (item.blacklisted === true) {
+            return true
+        }
+        const bl = this._getCachedBlacklistSet()
+        if (bl.size === 0) {
+            return false
+        }
+        const tagIds = item.tag_ids || item.tagIds
+        if (Array.isArray(tagIds)) {
+            for (const tid of tagIds) {
+                if (bl.has(String(tid))) return true
+            }
+        }
+        if (Array.isArray(item.tags)) {
+            for (const tag of item.tags) {
+                if (tag && typeof tag === "object" && tag.id != null && bl.has(String(tag.id))) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    filterBlacklistedApiItems(items) {
+        if (!Array.isArray(items)) return []
+        if (!this.isAccountBlacklistEnabled()) return items
+        return items.filter(item => !this.isItemBlacklisted(item))
+    }
+
+    parseComicListFromApi(data, applyBlacklist = true) {
+        const list = applyBlacklist
+            ? this.filterBlacklistedApiItems(data.result || [])
+            : (data.result || []);
         return {
-            comics: (data.result || []).map(e => this.parseComicFromApi(e)),
+            comics: list.map(e => this.parseComicFromApi(e)),
             maxPage: data.num_pages || 1
         }
     }
@@ -327,7 +494,10 @@ class Nhentai extends ComicSource {
     }
 
     async loadApiGalleries(url) {
-        let res = await Network.get(url, this.getApiBaseHeaders());
+        if (this.isAccountBlacklistEnabled()) {
+            await this.syncAccountBlacklist(false);
+        }
+        let res = await this.sendAuthRequest("GET", url);
 
         if (res.status !== 200) {
             throw "Invalid Status Code: " + res.status
@@ -679,24 +849,30 @@ class Nhentai extends ComicSource {
                 let currentPage = page || 1;
                 let data = [];
 
+                if (this.isAccountBlacklistEnabled()) {
+                    await this.syncAccountBlacklist(false);
+                }
+
                 if (currentPage === 1) {
+                    const cacheScope = `${this.hasAuthCredentials()}`;
                     let popular;
-                    if (this.popularCache) {
+                    if (this.popularCache && this._popularCacheScope === cacheScope) {
                         popular = this.popularCache;
                     } else {
-                        let res = await Network.get(
-                            `${this.apiBaseUrl}/galleries/popular`,
-                            this.getApiBaseHeaders()
+                        let res = await this.sendAuthRequest(
+                            "GET",
+                            `${this.apiBaseUrl}/galleries/popular`
                         );
                         if (res.status !== 200) {
                             throw "Invalid Status Code: " + res.status;
                         }
                         popular = JSON.parse(res.body);
                         this.popularCache = popular;
+                        this._popularCacheScope = cacheScope;
                     }
                     data.push({
                         title: "Popular Now",
-                        comics: popular.map(e => this.parseComicFromApi(e))
+                        comics: this.filterBlacklistedApiItems(popular).map(e => this.parseComicFromApi(e))
                     });
                 }
 
@@ -775,6 +951,10 @@ class Nhentai extends ComicSource {
 
                 let sort = sortMap[option] || "date";
 
+                if (this.isAccountBlacklistEnabled()) {
+                    await this.syncAccountBlacklist(false);
+                }
+
                 let res = await this.sendAuthRequest(
                     "GET",
                     `${this.apiBaseUrl}/search?query=*&sort=${sort}&page=${page || 1}`
@@ -783,11 +963,7 @@ class Nhentai extends ComicSource {
                     throw "Invalid Status Code: " + res.status;
                 }
                 let data = JSON.parse(res.body);
-                return {
-                    comics: (data.result || [])
-                        .map(e => this.parseComicFromApi(e)),
-                    maxPage: data.num_pages || 1
-                };
+                return this.parseComicListFromApi(data);
             },
         },
 
@@ -917,9 +1093,12 @@ class Nhentai extends ComicSource {
          * @returns {Promise<{comics: Comic[], maxPage: number}>}
          */
         load: async (keyword, options, page) => {
+            if (this.isAccountBlacklistEnabled()) {
+                await this.syncAccountBlacklist(false);
+            }
             let sort = options[0] || "date"
             let url = `${this.apiBaseUrl}/search?query=${encodeURIComponent(keyword)}&page=${page}&sort=${sort}`
-            let res = await Network.get(url, this.getApiBaseHeaders());
+            let res = await this.sendAuthRequest("GET", url);
             if(res.status !== 200) {
                 throw "Invalid Status Code: " + res.status
             }
@@ -977,7 +1156,7 @@ class Nhentai extends ComicSource {
             let apiUrl = `${this.apiBaseUrl}/favorites?page=${page}`
             let apiRes = await this.sendAuthRequest("GET", apiUrl)
             if (apiRes.status === 200) {
-                return this.parseComicListFromApi(JSON.parse(apiRes.body))
+                return this.parseComicListFromApi(JSON.parse(apiRes.body), false)
             }
             throw this.buildApiError(apiRes, "Failed to load online favorites")
         }
@@ -1054,7 +1233,8 @@ class Nhentai extends ComicSource {
                     }
                 }
 
-                let related = (data.related || []).map(e => this.parseComicFromApi(e))
+                let related = this.filterBlacklistedApiItems(data.related || [])
+                    .map(e => this.parseComicFromApi(e))
 
                 let comic = new ComicDetails({
                     id: String(id),
@@ -2000,4 +2180,25 @@ class Nhentai extends ComicSource {
         "32114":"onpu segawa",
         "11924":"kagerou imaizumi",
     };
+
+    translation = {
+        'zh_CN': {
+            "API Key (Optional)": "API Key（可选）",
+            "Enable Account Blacklist": "启用官网账户 Tag 屏蔽",
+            "Refresh Account Blacklist": "刷新账户屏蔽列表",
+            "Refresh": "刷新",
+        },
+        'zh_TW': {
+            "API Key (Optional)": "API Key（可選）",
+            "Enable Account Blacklist": "啟用官網賬戶 Tag 屏蔽",
+            "Refresh Account Blacklist": "刷新賬戶屏蔽列表",
+            "Refresh": "刷新",
+        },
+        'en_US': {
+            "API Key (Optional)": "API Key (Optional)",
+            "Enable Account Blacklist": "Enable Account Blacklist",
+            "Refresh Account Blacklist": "Refresh Account Blacklist",
+            "Refresh": "Refresh",
+        },
+    }
 }
