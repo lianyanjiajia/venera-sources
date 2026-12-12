@@ -3,7 +3,7 @@ class Picacg extends ComicSource {
 
     key = "picacg"
 
-    version = "1.0.6"
+    version = "1.0.7"
 
     minAppVersion = "1.0.0"
 
@@ -105,37 +105,6 @@ class Picacg extends ComicSource {
 
     explore = [
         {
-            title: "Picacg Random",
-            type: "multiPageComicList",
-            load: async (page) => {
-                if (!this.isLogged) {
-                    throw 'Not logged in'
-                }
-                let res = await Network.get(
-                    `${this.loadSetting('base_url')}/comics/random`,
-                    this.buildHeaders('GET', 'comics/random', this.loadData('token'))
-                )
-                if(res.status === 401) {
-                    await this.account.reLogin()
-                    res = await Network.get(
-                        `${this.loadSetting('base_url')}/comics/random`,
-                        this.buildHeaders('GET', 'comics/random', this.loadData('token'))
-                    )
-                }
-                if (res.status !== 200) {
-                    throw 'Invalid status code: ' + res.status
-                }
-                let data = JSON.parse(res.body)
-                let comics = []
-                data.data.comics.forEach(c => {
-                    comics.push(this.parseComic(c))
-                })
-                return {
-                    comics: comics
-                }
-            }
-        },
-        {
             title: "Picacg Latest",
             type: "multiPageComicList",
             load: async (page) => {
@@ -165,99 +134,6 @@ class Picacg extends ComicSource {
                     comics: comics
                 }
             }
-        },
-        {
-            title: "Picacg H24",
-            type: "multiPageComicList",
-            load: async (page) => {
-                if (!this.isLogged) {
-                    throw 'Not logged in'
-                }
-                let res = await Network.get(
-                    `${this.loadSetting('base_url')}/comics/leaderboard?tt=H24&ct=VC`,
-                    this.buildHeaders('GET', 'comics/leaderboard?tt=H24&ct=VC', this.loadData('token'))
-                )
-                if (res.status === 401) {
-                    await this.account.reLogin()
-                    res = await Network.get(
-                        `${this.loadSetting('base_url')}/comics/leaderboard?tt=H24&ct=VC`,
-                        this.buildHeaders('GET', 'comics/leaderboard?tt=H24&ct=VC', this.loadData('token'))
-                    )
-                }
-                if (res.status !== 200) {
-                    throw 'Invalid status code: ' + res.status
-                }
-                let data = JSON.parse(res.body)
-                let comics = []
-                data.data.comics.forEach(c => {
-                    comics.push(this.parseComic(c))
-                })
-                return {
-                    comics: comics
-                }
-            }
-        },
-        {
-            title: "Picacg D7",
-            type: "multiPageComicList",
-            load: async (page) => {
-                if (!this.isLogged) {
-                    throw 'Not logged in'
-                }
-                let res = await Network.get(
-                    `${this.loadSetting('base_url')}/comics/leaderboard?tt=D7&ct=VC`,
-                    this.buildHeaders('GET', 'comics/leaderboard?tt=D7&ct=VC', this.loadData('token'))
-                )
-                if (res.status === 401) {
-                    await this.account.reLogin()
-                    res = await Network.get(
-                        `${this.loadSetting('base_url')}/comics/leaderboard?tt=D7&ct=VC`,
-                        this.buildHeaders('GET', 'comics/leaderboard?tt=D7&ct=VC', this.loadData('token'))
-                    )
-                }
-                if (res.status !== 200) {
-                    throw 'Invalid status code: ' + res.status
-                }
-                let data = JSON.parse(res.body)
-                let comics = []
-                data.data.comics.forEach(c => {
-                    comics.push(this.parseComic(c))
-                })
-                return {
-                    comics: comics
-                }
-            }
-        },
-        {
-            title: "Picacg D30",
-            type: "multiPageComicList",
-            load: async (page) => {
-                if (!this.isLogged) {
-                    throw 'Not logged in'
-                }
-                let res = await Network.get(
-                    `${this.loadSetting('base_url')}/comics/leaderboard?tt=D30&ct=VC`,
-                    this.buildHeaders('GET', 'comics/leaderboard?tt=D30&ct=VC', this.loadData('token'))
-                )
-                if (res.status === 401) {
-                    await this.account.reLogin()
-                    res = await Network.get(
-                        `${this.loadSetting('base_url')}/comics/leaderboard?tt=D30&ct=VC`,
-                        this.buildHeaders('GET', 'comics/leaderboard?tt=D30&ct=VC', this.loadData('token'))
-                    )
-                }
-                if (res.status !== 200) {
-                    throw 'Invalid status code: ' + res.status
-                }
-                let data = JSON.parse(res.body)
-                let comics = []
-                data.data.comics.forEach(c => {
-                    comics.push(this.parseComic(c))
-                })
-                return {
-                    comics: comics
-                }
-            }
         }
     ]
 
@@ -267,6 +143,18 @@ class Picacg extends ComicSource {
         /// 标题, 同时为标识符, 不能与其他漫画源的分类页面重复
         title: "Picacg",
         parts: [
+            {
+                name: "榜单与随机",
+                type: "fixed",
+                categories: ["随机推荐", "日榜 (H24)", "周榜 (D7)", "月榜 (D30)"],
+                itemType: "category",
+                categoryParams: [
+                    "__random__",
+                    "__leaderboard_H24__",
+                    "__leaderboard_D7__",
+                    "__leaderboard_D30__",
+                ],
+            },
             {
                 name: "主题",
                 type: "fixed",
@@ -321,16 +209,59 @@ class Picacg extends ComicSource {
     /// 分类漫画页面, 即点击分类标签后进入的页面
     categoryComics = {
         load: async (category, param, options, page) => {
+            if (param === "__random__" || category === "随机推荐") {
+                if (!this.isLogged) {
+                    throw 'Not logged in'
+                }
+                let res = await Network.get(
+                    `${this.loadSetting('base_url')}/comics/random`,
+                    {
+                        ...this.buildHeaders('GET', 'comics/random', this.loadData('token')),
+                        'cache-time': 'no',
+                    }
+                )
+                if (res.status === 401) {
+                    await this.account.reLogin()
+                    res = await Network.get(
+                        `${this.loadSetting('base_url')}/comics/random`,
+                        {
+                            ...this.buildHeaders('GET', 'comics/random', this.loadData('token')),
+                            'cache-time': 'no',
+                        }
+                    )
+                }
+                if (res.status !== 200) {
+                    throw 'Invalid status code: ' + res.status
+                }
+                let data = JSON.parse(res.body)
+                let comics = []
+                data.data.comics.forEach(c => {
+                    comics.push(this.parseComic(c))
+                })
+                return {
+                    comics: comics,
+                    maxPage: (page || 1) + 1
+                }
+            }
+            if (typeof param === "string" && param.startsWith("__leaderboard_")) {
+                if (!this.isLogged) {
+                    throw 'Not logged in'
+                }
+                let tt = param.replace(/^__leaderboard_/, "").replace(/__$/, "")
+                return await this.categoryComics.ranking.load(tt, page)
+            }
+
             let type = param ?? 'c'
+            let sortOpt = (Array.isArray(options) && options[0]) ? options[0] : 'dd'
             let res = await Network.get(
-                `${this.loadSetting('base_url')}/comics?page=${page}&${type}=${encodeURIComponent(category)}&s=${options[0]}`,
-                this.buildHeaders('GET', `comics?page=${page}&${type}=${encodeURIComponent(category)}&s=${options[0]}`, this.loadData('token'))
+                `${this.loadSetting('base_url')}/comics?page=${page}&${type}=${encodeURIComponent(category)}&s=${sortOpt}`,
+                this.buildHeaders('GET', `comics?page=${page}&${type}=${encodeURIComponent(category)}&s=${sortOpt}`, this.loadData('token'))
             )
             if(res.status === 401) {
                 await this.account.reLogin()
                 res = await Network.get(
-                    `${this.loadSetting('base_url')}/comics?page=${page}&${type}=${encodeURIComponent(category)}&s=${options[0]}`,
-                    this.buildHeaders('GET', `comics?page=${page}&${type}=${encodeURIComponent(category)}&s=${options[0]}`, this.loadData('token'))
+                    `${this.loadSetting('base_url')}/comics?page=${page}&${type}=${encodeURIComponent(category)}&s=${sortOpt}`,
+                    this.buildHeaders('GET', `comics?page=${page}&${type}=${encodeURIComponent(category)}&s=${sortOpt}`, this.loadData('token'))
                 )
             }
             if (res.status !== 200) {
@@ -349,11 +280,21 @@ class Picacg extends ComicSource {
         // 提供选项
         optionList: [
             {
+                notShowWhen: ["随机推荐", "日榜 (H24)", "周榜 (D7)", "月榜 (D30)"],
                 options: [
                     "dd-New to old",
                     "da-Old to new",
                     "ld-Most likes",
                     "vd-Most nominated",
+                ],
+            },
+            {
+                label: "随机",
+                showWhen: ["随机推荐"],
+                options: [
+                    "r1-换一批①",
+                    "r2-换一批②",
+                    "r3-换一批③",
                 ],
             }
         ],

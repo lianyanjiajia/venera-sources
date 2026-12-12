@@ -31,8 +31,8 @@
     "name": "Picacg",
     "fileName": "picacg.js",
     "key": "picacg",
-    "version": "1.0.6",
-    "description": "哔咔漫画（官方 1.0.6，含登录与图床修复、排行榜及自定义 API 地址）"
+    "version": "1.0.7",
+    "description": "哔咔漫画（探索仅保留 Picacg Latest，随机推荐及日/周/月榜移至分类，含登录与图床修复）"
   },
   {
     "name": "禁漫天堂",
