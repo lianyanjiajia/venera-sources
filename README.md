@@ -30,6 +30,8 @@
 | nhentai | `nhentai` | `1.1.5` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/nhentai.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/nhentai.js) | 切换至官方 API v2；修复 WebView / Cookie / API Key 登录；支持同步官网账户 Tag 屏蔽（黑名单） |
 | Lanraragi | `lanraragi` | `1.2.7` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/lanraragi.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/lanraragi.js) | 探索页上下混排（「随机浏览」+「首页」无限下滑），绕过客户端缓存支持真随机刷新，查看更多带「换一批」与分页；网络收藏支持自定义分类 |
 | ehentai | `ehentai` | `1.2.3` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/ehentai.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/ehentai.js) | E-Hentai / ExHentai 漫画源；探索保留 `eh latest`，分类新增日文「AI精选」（过滤纯图集）及 `Popular` / `Watched` |
+| Picacg | `picacg` | `1.0.6` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/picacg.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/picacg.js) | 哔咔漫画（官方 1.0.6，含登录与图床修复、排行榜及自定义 API 地址） |
+| 禁漫天堂 | `jm` | `1.9.4` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/jm.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/jm.js) | 禁漫天堂（基于 Venera-Next 活跃维护版 v1.9.4，含多线路/图床回退、每日签到及登录过期重登） |
 
 ---
 

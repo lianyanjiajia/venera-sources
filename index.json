@@ -26,5 +26,19 @@
     "key": "ehentai",
     "version": "1.2.3",
     "description": "E-Hentai / ExHentai 漫画源（探索保留 eh latest，分类新增日文「AI精选」、Popular、Watched，支持 Extended 布局与多收藏夹）"
+  },
+  {
+    "name": "Picacg",
+    "fileName": "picacg.js",
+    "key": "picacg",
+    "version": "1.0.6",
+    "description": "哔咔漫画（官方 1.0.6，含登录与图床修复、排行榜及自定义 API 地址）"
+  },
+  {
+    "name": "禁漫天堂",
+    "fileName": "jm.js",
+    "key": "jm",
+    "version": "1.9.4",
+    "description": "禁漫天堂（基于 Venera-Next 活跃维护版 v1.9.4，含多线路与图床回退、每日签到及登录过期自动重登）"
   }
 ]
