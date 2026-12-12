@@ -7,7 +7,7 @@ class Ehentai extends ComicSource {
     // unique id of the source
     key = "ehentai"
 
-    version = "1.2.1"
+    version = "1.2.2"
 
     minAppVersion = "1.5.3"
 
@@ -25,6 +25,8 @@ class Ehentai extends ComicSource {
      * @type {string | null}
      */
     uid = null
+
+    _categoryNextUrls = {}
 
     /**
      * @param url
@@ -427,50 +429,107 @@ class Ehentai extends ComicSource {
                 return this.getGalleries(next ?? this.baseUrl, false);
             }
         },
-        {
-            // title of the page.
-            // title is used to identify the page, it should be unique
-            title: "eh popular",
-
-            /// multiPartPage or multiPageComicList or mixed
-            type: "multiPageComicList",
-
-            loadNext: (next) => {
-                return this.getGalleries(next ?? `${this.baseUrl}/popular`, false);
-            }
-        },
-        {
-            // title of the page.
-            // title is used to identify the page, it should be unique
-            title: "eh watched",
-
-            /// multiPartPage or multiPageComicList or mixed
-            type: "multiPageComicList",
-
-            loadNext: async (next) => {
-                if (!this.isLogged) {
-                    UI.showMessage("Need login first");
-                    return {
-                        comics: [],
-                        next: null
-                    };
-                }
-                return this.getGalleries(next ?? `${this.baseUrl}/watched`, false);
-            }
-        },
     ]
 
     // categories
     category = {
         /// title of the category page, used to identify the page, it should be unique
         title: "ehentai",
-        parts: [],
+        parts: [
+            {
+                name: "精选",
+                type: "fixed",
+                categories: ["AI精选", "Popular", "Watched"],
+                itemType: "category",
+                categoryParams: ["ai_curated", "popular", "watched"],
+            },
+        ],
         // enable ranking page
         enableRankingPage: true,
     }
 
     /// category comic loading related
     categoryComics = {
+        optionList: [
+            {
+                label: "筛选",
+                showWhen: ["AI精选"],
+                options: [
+                    "zh-中文精选(16-120页)",
+                    "zh_trans-汉化本子",
+                    "trans-全语种翻译",
+                    "all-全语种(16-120页)",
+                ],
+            },
+            {
+                label: "最低评分",
+                showWhen: ["AI精选"],
+                options: [
+                    "4-4星以上",
+                    "3-3星以上",
+                    "0-不限评分",
+                ],
+            },
+        ],
+        load: async (category, param, options, page) => {
+            const p = (typeof page === "number" && page > 0) ? Math.floor(page) : 1;
+            if (param === "watched" || category === "Watched") {
+                if (!this.isLogged) {
+                    UI.showMessage("Need login first");
+                    return {
+                        comics: [],
+                        maxPage: 1,
+                    };
+                }
+            }
+
+            let firstUrl;
+            if (param === "popular" || category === "Popular") {
+                firstUrl = `${this.baseUrl}/popular`;
+            } else if (param === "watched" || category === "Watched") {
+                firstUrl = `${this.baseUrl}/watched`;
+            } else {
+                const mode = (Array.isArray(options) && options[0]) ? String(options[0]) : "zh";
+                const minStars = (Array.isArray(options) && options[1] !== undefined) ? String(options[1]) : "4";
+                let query = 'other:"ai generated$" language:chinese$ -other:"speechless$"';
+                let extra = "&f_spf=16&f_spt=120";
+                if (mode === "zh_trans") {
+                    query = 'other:"ai generated$" language:chinese$ language:translated$ -other:"speechless$"';
+                    extra = "";
+                } else if (mode === "trans") {
+                    query = 'other:"ai generated$" language:translated$ -other:"speechless$"';
+                    extra = "";
+                } else if (mode === "all") {
+                    query = 'other:"ai generated$" -other:"speechless$"';
+                    extra = "&f_spf=16&f_spt=120";
+                }
+                if (minStars && minStars !== "0") {
+                    extra += `&f_srdd=${encodeURIComponent(minStars)}`;
+                }
+                firstUrl = `${this.baseUrl}/?f_search=${encodeURIComponent(query)}${extra}`;
+            }
+
+            const cacheKey = `${this.baseUrl}|${category}|${param || ""}|${(options || []).join(",")}`;
+            if (p === 1 || !this._categoryNextUrls[cacheKey]) {
+                this._categoryNextUrls[cacheKey] = { 1: firstUrl };
+            }
+            const targetUrl = this._categoryNextUrls[cacheKey][p];
+            if (!targetUrl) {
+                return {
+                    comics: [],
+                    maxPage: Math.max(1, p - 1),
+                };
+            }
+
+            const res = await this.getGalleries(targetUrl, false);
+            if (res.next) {
+                this._categoryNextUrls[cacheKey][p + 1] = res.next;
+            }
+            return {
+                comics: res.comics,
+                maxPage: res.next ? p + 1 : p,
+            };
+        },
         ranking: {
             // For a single option, use `-` to separate the value and text, left for value, right for text
             options: [
