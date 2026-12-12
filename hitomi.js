@@ -609,7 +609,7 @@ async function get_image_srcs(files) {
   const real_full_path_from_hash = (hash) => {
     return hash.replace(/^.*(..)(.)$/, "$2/$1/" + hash);
   };
-  return files.map((image) => url_from_url_from_hash(0, image, "avif"));
+  return files.map((image) => url_from_url_from_hash(0, image, "webp"));
 }
 
 /**
@@ -623,10 +623,10 @@ function get_thumbnail_url_from_hash(hash, bigTn) {
     "https://atn." +
     domain2 +
     "/" +
-    `${bigTn ? "avifbigtn" : "avifsmalltn"}/${hash.slice(-1)}/${hash.slice(
+    `${bigTn ? "webpbigtn" : "webpsmalltn"}/${hash.slice(-1)}/${hash.slice(
       -3,
       -1
-    )}/${hash}.avif`
+    )}/${hash}.webp`
   );
 }
 
@@ -1128,7 +1128,7 @@ class Hitomi extends ComicSource {
   // unique id of the source
   key = "hitomi";
 
-  version = "1.1.3";
+  version = "1.1.4";
 
   minAppVersion = "1.4.6";
 
@@ -1677,7 +1677,15 @@ class Hitomi extends ComicSource {
      * @returns {Promise<{images: string[]}>}
      */
     loadEp: async (comicId, epId) => {
-      const data = this.galleryCache;
+      let data = this.galleryCache;
+      if (
+        !data ||
+        String(data.gid) !== String(comicId) ||
+        !Array.isArray(data.files)
+      ) {
+        data = await get_gallery_detail(comicId);
+        this.galleryCache = data;
+      }
       if (data.type === "anime") throw new Error("不支持视频浏览");
       const images = await get_image_srcs(data.files);
       return { images };

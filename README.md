@@ -32,7 +32,7 @@
 | ehentai | `ehentai` | `1.2.3` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/ehentai.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/ehentai.js) | E-Hentai / ExHentai 漫画源；探索保留 `eh latest`，分类新增日文「AI精选」（过滤纯图集）及 `Popular` / `Watched` |
 | Picacg | `picacg` | `1.0.7` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/picacg.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/picacg.js) | 哔咔漫画；探索仅保留 `Picacg Latest`，随机推荐及日/周/月榜移至分类（支持换一批），含登录与图床修复 |
 | 禁漫天堂 | `jm` | `1.9.4` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/jm.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/jm.js) | 禁漫天堂（基于 Venera-Next 活跃维护版 v1.9.4，含多线路/图床回退、每日签到及登录过期重登） |
-| hitomi.la | `hitomi` | `1.1.3` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/hitomi.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/hitomi.js) | hitomi.la 漫画源，全站（探索、分类、排行、搜索、相关推荐）已过滤为仅显示日语和中文作品 |
+| hitomi.la | `hitomi` | `1.1.4` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/hitomi.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/hitomi.js) | hitomi.la 漫画源，全站（探索、分类、排行、搜索、相关推荐）仅显示日语和中文作品，图片切换为 WebP 格式兼容各设备解码 |
 
 ---
 
@@ -66,6 +66,7 @@
 - **探索与分类**：探索页仅保留 `eh latest`；`Popular`、`Watched` 已移至 **分类 → ehentai**，并新增 **「AI精选」**（仅搜日文，默认排除 `speechless`、16–120 页、4 星以上，顶部芯片可一键切换「日文精选」「日文全部」「纯日文(排除中英)」和最低评分）。
 
 ### 使用提示（hitomi.la）
+- **图片格式兼容性**：封面、详情页缩略图与章节正文均已切换为 `WebP` 格式，以修复部分设备因无法解码 `AVIF` 导致 `Invalid image data` 报错的问题。
 - **双语过滤**：探索、分类（含日语/汉语和各类型）、排行榜、默认搜索及详情页相关推荐均已默认只显示**日语和中文**作品（若在搜索框主动输入 `language:english` 等语言标签仍可按指定语言检索）。
 
 ---
