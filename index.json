@@ -10,8 +10,8 @@
     "name": "nhentai",
     "fileName": "nhentai.js",
     "key": "nhentai",
-    "version": "1.1.5",
-    "description": "nhentai（API v2 适配，修复 WebView/Cookie/API Key 登录，支持同步官网账户 Tag 屏蔽）"
+    "version": "1.1.6",
+    "description": "nhentai（API v2 适配，修复 WebView/Cookie/API Key 登录，支持同步官网账户 Tag 屏蔽，并修复开启账户屏蔽后 Popular Now 被全过滤为空的问题）"
   },
   {
     "name": "Lanraragi",

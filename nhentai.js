@@ -7,7 +7,7 @@ class Nhentai extends ComicSource {
     // unique id of the source
     key = "nhentai"
 
-    version = "1.1.5"
+    version = "1.1.6"
 
     minAppVersion = "1.0.0"
 
@@ -846,6 +846,59 @@ class Nhentai extends ComicSource {
         }
     }
 
+    async loadPopularNowItems() {
+        const bl = this.isAccountBlacklistEnabled() ? this._getCachedBlacklistSet() : new Set();
+        const cacheScope = `${this.hasAuthCredentials()}:${this.isAccountBlacklistEnabled()}:${bl.size}`;
+        if (this.popularCache && this._popularCacheScope === cacheScope) {
+            return this.popularCache;
+        }
+
+        const res = await this.sendAuthRequest(
+            "GET",
+            `${this.apiBaseUrl}/galleries/popular`
+        );
+        if (res.status !== 200) {
+            throw "Invalid Status Code: " + res.status;
+        }
+        const parsedPopular = JSON.parse(res.body);
+        const popularRaw = Array.isArray(parsedPopular)
+            ? parsedPopular
+            : (Array.isArray(parsedPopular?.result) ? parsedPopular.result : []);
+
+        const filtered = this.filterBlacklistedApiItems(popularRaw);
+        const seenIds = new Set(filtered.map(item => String(item.id)));
+
+        if (filtered.length < 5) {
+            const excludeTerms = [];
+            if (bl.has("12227")) excludeTerms.push("-language:english");
+            if (bl.has("29963")) excludeTerms.push("-language:chinese");
+            if (bl.has("6346")) excludeTerms.push("-language:japanese");
+            const fallbackQuery = excludeTerms.length > 0 ? excludeTerms.join(" ") : "*";
+            try {
+                const fallbackRes = await this.sendAuthRequest(
+                    "GET",
+                    `${this.apiBaseUrl}/search?query=${encodeURIComponent(fallbackQuery)}&sort=popular-today&page=1`
+                );
+                if (fallbackRes.status === 200) {
+                    const fallbackJson = JSON.parse(fallbackRes.body || "{}");
+                    const fallbackItems = this.filterBlacklistedApiItems(fallbackJson.result || []);
+                    for (const item of fallbackItems) {
+                        const key = String(item.id);
+                        if (!seenIds.has(key)) {
+                            seenIds.add(key);
+                            filtered.push(item);
+                            if (filtered.length >= 5) break;
+                        }
+                    }
+                }
+            } catch (_) {}
+        }
+
+        this.popularCache = filtered;
+        this._popularCacheScope = cacheScope;
+        return filtered;
+    }
+
     // explore page list
     explore = [
         {
@@ -870,26 +923,13 @@ class Nhentai extends ComicSource {
                 }
 
                 if (currentPage === 1) {
-                    const cacheScope = `${this.hasAuthCredentials()}`;
-                    let popular;
-                    if (this.popularCache && this._popularCacheScope === cacheScope) {
-                        popular = this.popularCache;
-                    } else {
-                        let res = await this.sendAuthRequest(
-                            "GET",
-                            `${this.apiBaseUrl}/galleries/popular`
-                        );
-                        if (res.status !== 200) {
-                            throw "Invalid Status Code: " + res.status;
-                        }
-                        popular = JSON.parse(res.body);
-                        this.popularCache = popular;
-                        this._popularCacheScope = cacheScope;
+                    const popularItems = await this.loadPopularNowItems();
+                    if (popularItems.length > 0) {
+                        data.push({
+                            title: "Popular Now",
+                            comics: popularItems.map(e => this.parseComicFromApi(e))
+                        });
                     }
-                    data.push({
-                        title: "Popular Now",
-                        comics: this.filterBlacklistedApiItems(popular).map(e => this.parseComicFromApi(e))
-                    });
                 }
 
                 let latest = await this.loadApiGalleries(
