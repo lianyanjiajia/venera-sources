@@ -17,7 +17,7 @@
     "name": "Lanraragi",
     "fileName": "lanraragi.js",
     "key": "lanraragi",
-    "version": "1.2.5",
-    "description": "LANraragi 本地漫画服务器源（支持随机浏览、网络收藏显示与管理自定义分类）"
+    "version": "1.2.6",
+    "description": "LANraragi 本地漫画服务器源（探索页上下混排「随机浏览」+「首页」无限下滑、支持查看更多独立页与分页跳转、网络收藏显示自定义分类）"
   }
 ]

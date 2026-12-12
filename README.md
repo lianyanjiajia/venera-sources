@@ -28,7 +28,7 @@
 | :--- | :--- | :---: | :--- | :--- |
 | 紳士漫畫 | `wnacg` | `1.0.7` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/wnacg.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/wnacg.js) | 适配 `wnacglink.com` / `wnacglink.net` 自动刷新域名；支持 WebView 手动滑块登录、Cookie 登录及多域名 Cookie 同步 |
 | nhentai | `nhentai` | `1.1.5` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/nhentai.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/nhentai.js) | 切换至官方 API v2；修复 WebView / Cookie / API Key 登录；支持同步官网账户 Tag 屏蔽（黑名单） |
-| Lanraragi | `lanraragi` | `1.2.5` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/lanraragi.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/lanraragi.js) | 支持探索页/搜索「随机浏览」、可配置每页随机数量，以及网络收藏同步显示与管理 LANraragi 自定义分类 |
+| Lanraragi | `lanraragi` | `1.2.6` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/lanraragi.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/lanraragi.js) | 探索页上下混排（上方「随机浏览」+ 下方「首页」无限下滑），均带「查看更多」进独立整页/分页浏览；网络收藏支持自定义分类 |
 
 ---
 
@@ -52,8 +52,10 @@
 - **官网账户 Tag 屏蔽**：登录后默认自动同步官网账户的黑名单 Tag（可在源设置开关「启用官网账户 Tag 屏蔽」或点击「刷新账户屏蔽列表」手动同步），在探索、热门、搜索、分类、排行和相关推荐中自动隐藏匹配作品。
 
 ### 使用提示（Lanraragi）
-- **随机浏览**：进入探索页即可看到「Lanraragi」与「随机浏览」两个分页；在搜索页把排序设为「随机」也可按关键词/标签随机抽看。
-- **数量设置**：可在该源的「设置 → 随机浏览每页数量」调整每次随机拉取的条数（默认 `20`，范围 `1–100`）。
+- **上下混排探索页**：上方为「随机浏览」预览，下方为「首页」（按最新添加无限下滑加载）；两块都带「查看更多」按钮：
+  - 点「随机浏览 → 查看更多」会进入整页随机浏览；
+  - 点「首页 → 查看更多」会进入独立列表页，支持在客户端分页模式下精准跳页。
+- **搜索随机与数量设置**：搜索页排序选择「随机」可按关键词/标签随机抽看；在源设置「随机浏览每页数量」可调整单次拉取条数（默认 `20`，范围 `1–100`）。
 - **网络收藏显示自定义分类**：Venera 只有在源处于「已登录」状态时才会显示「网络收藏」页。先在源设置填好服务器 `API`，再到账号页点登录（输入你的 `APIKEY`；若服务端未设密码可填 `none`）即可在网络收藏里看到并管理 LANraragi 的静态自定义分类（如 `fav1`），支持新建/删除分类及移入/移出漫画。
 
 ---

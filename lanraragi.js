@@ -2,7 +2,7 @@
 class Lanraragi extends ComicSource {
     name = "Lanraragi"
     key = "lanraragi"
-    version = "1.2.5"
+    version = "1.2.6"
     minAppVersion = "1.4.0"
     url = "https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/lanraragi.js"
 
@@ -220,9 +220,11 @@ class Lanraragi extends ComicSource {
         })
     }
 
-    async _fetchRandomComics({ page = 1, filter = '', newonly = null, untaggedonly = null, groupby = null, seenKey = '_randomSeenIds' } = {}) {
+    async _fetchRandomComics({ page = 1, filter = '', newonly = null, untaggedonly = null, groupby = null, countOverride = null, seenKey = '_randomSeenIds' } = {}) {
         const base = (this.baseUrl || '').replace(/\/$/, '')
-        const count = this._getRandomCount()
+        const count = (typeof countOverride === 'number' && countOverride > 0)
+            ? Math.min(100, Math.floor(countOverride))
+            : this._getRandomCount()
         const qp = []
         const add = (k, v) => qp.push(`${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
         add('count', count)
@@ -258,37 +260,83 @@ class Lanraragi extends ComicSource {
         return { comics: items.map(item => this._parseArchiveItem(item, base)), maxPage }
     }
 
+    async _fetchPagedSearch({ page = 1, category = null, sortby = 'date_added', order = 'desc', pageSizeKey = 'search_page_size' } = {}) {
+        const base = (this.baseUrl || '').replace(/\/$/, '')
+        const p = (typeof page === 'number' && page > 0) ? Math.floor(page) : 1
+        const savedSize = Number(this.loadData(pageSizeKey) || 0)
+        const start = p === 1 ? 0 : (savedSize > 0 ? (p - 1) * savedSize : 0)
+
+        const qp = []
+        const add = (k, v) => qp.push(`${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+        if (category) add('category', category)
+        add('sortby', sortby)
+        add('order', order)
+        add('start', String(start))
+
+        const url = `${base}/api/search?${qp.join('&')}`
+        const res = await Network.get(url, this.headers)
+        if (res.status !== 200) throw `Invalid status code: ${res.status}`
+        const data = JSON.parse(res.body)
+        const list = Array.isArray(data.data) ? data.data : []
+
+        const returned = list.length
+        if (p === 1 && returned > 0) {
+            this.saveData(pageSizeKey, returned)
+        }
+        const effectivePageSize = p === 1 ? (returned || 1) : (savedSize || returned || 1)
+        const total = (typeof data.recordsFiltered === 'number' && data.recordsFiltered >= 0)
+            ? data.recordsFiltered
+            : (start + returned)
+        const maxPage = Math.max(1, Math.ceil(total / effectivePageSize))
+
+        return { comics: list.map(item => this._parseArchiveItem(item, base)), maxPage }
+    }
+
     explore = [
-        { title: "Lanraragi", type: "multiPageComicList", load: async (page = 1) => {
-            const base = (this.baseUrl || '').replace(/\/$/, '')
-            const exploreKey = 'explore_start'
-            let start = this._getStart(exploreKey, page)
-            const qp = []
-            const add = (k, v) => qp.push(`${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
-            add('sortby', 'date_added')
-            add('order', 'desc')
-            add('start', String(start))
+        {
+            title: "Lanraragi",
+            type: "mixed",
+            load: async (page) => {
+                const currentPage = (typeof page === 'number' && page > 0) ? page : 1
+                const data = []
 
-            const url = `${base}/api/search?${qp.join('&')}`
-            const res = await Network.get(url, this.headers)
-            if (res.status !== 200) throw `Invalid status code: ${res.status}`
-            const data = JSON.parse(res.body)
-            const list = Array.isArray(data.data) ? data.data : []
+                if (currentPage === 1) {
+                    const previewCount = Math.min(this._getRandomCount(), 10)
+                    const randomRes = await this._fetchRandomComics({
+                        page: 1,
+                        countOverride: previewCount,
+                        seenKey: '_exploreRandomPreviewSeenIds',
+                    })
+                    data.push({
+                        title: "随机浏览",
+                        comics: randomRes.comics,
+                        viewMore: "category:随机浏览@__random__",
+                    })
+                }
 
-            const returned = list.length
-            this._updateStart(exploreKey, returned)
+                const homeRes = await this._fetchPagedSearch({
+                    page: currentPage,
+                    sortby: 'date_added',
+                    order: 'desc',
+                    pageSizeKey: 'explore_home_page_size',
+                })
 
-            const total = (typeof data.recordsFiltered === 'number' && data.recordsFiltered >= 0)
-                ? data.recordsFiltered
-                : (start + returned)
-            const serverPage = returned || 1
-            const maxPage = Math.max(1, Math.ceil(total / serverPage))
+                if (currentPage === 1) {
+                    data.push({
+                        title: "首页",
+                        comics: homeRes.comics,
+                        viewMore: "category:首页@__home__",
+                    })
+                } else {
+                    data.push(homeRes.comics)
+                }
 
-            return { comics: list.map(item => this._parseArchiveItem(item, base)), maxPage }
-        }},
-        { title: "随机浏览", type: "multiPageComicList", load: async (page = 1) => {
-            return await this._fetchRandomComics({ page, seenKey: '_exploreRandomSeenIds' })
-        }}
+                return {
+                    data,
+                    maxPage: homeRes.maxPage,
+                }
+            },
+        }
     ]
 
     category = {
@@ -311,34 +359,28 @@ class Lanraragi extends ComicSource {
 
     categoryComics = {
         load: async (category, param, options, page) => {
-            // Use /search endpoint filtered by category tag value
-            const base = (this.baseUrl || '').replace(/\/$/, '')
-            const key = 'category_start_' + String(category || '')
-            let start = this._getStart(key, page)
-
-            const qp = []
-            const add = (k, v) => qp.push(`${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
-            add('category', category || '')
-            add('sortby', 'date_added')
-            add('order', 'desc')
-            add('start', String(start))
-
-            const url = `${base}/api/search?${qp.join('&')}`
-            const res = await Network.get(url, this.headers)
-            if (res.status !== 200) throw `Invalid status code: ${res.status}`
-            const data = JSON.parse(res.body)
-            const list = Array.isArray(data.data) ? data.data : []
-            const comics = list.map(item => this._parseArchiveItem(item, base))
-
-            const returned = list.length
-            this._updateStart(key, returned)
-
-            const total = typeof data.recordsFiltered === 'number' && data.recordsFiltered >= 0
-                ? data.recordsFiltered
-                : (start + returned)
-            const serverPage = returned || 1
-            const maxPage = Math.max(1, Math.ceil(total / serverPage))
-            return { comics, maxPage }
+            const currentPage = (typeof page === 'number' && page > 0) ? page : 1
+            if (param === '__random__' || category === '随机浏览') {
+                return await this._fetchRandomComics({
+                    page: currentPage,
+                    seenKey: '_categoryRandomSeenIds',
+                })
+            }
+            if (param === '__home__' || category === '首页') {
+                return await this._fetchPagedSearch({
+                    page: currentPage,
+                    sortby: 'date_added',
+                    order: 'desc',
+                    pageSizeKey: 'category_home_page_size',
+                })
+            }
+            return await this._fetchPagedSearch({
+                page: currentPage,
+                category: category || '',
+                sortby: 'date_added',
+                order: 'desc',
+                pageSizeKey: 'category_page_size_' + String(category || ''),
+            })
         }
     }
 
@@ -797,6 +839,7 @@ class Lanraragi extends ComicSource {
             "Extension": "文件类型",
             "Random Page Size": "随机浏览每页数量",
             "随机浏览": "随机浏览",
+            "首页": "首页",
         },
         'en_US': {
             "language": "Language",
@@ -825,6 +868,7 @@ class Lanraragi extends ComicSource {
             "Extension": "Extension",
             "Random Page Size": "Random Page Size",
             "随机浏览": "Random",
+            "首页": "Home",
         }
     }
 }
