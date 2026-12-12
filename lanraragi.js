@@ -2,7 +2,7 @@
 class Lanraragi extends ComicSource {
     name = "Lanraragi"
     key = "lanraragi"
-    version = "1.2.6"
+    version = "1.2.7"
     minAppVersion = "1.4.0"
     url = "https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/lanraragi.js"
 
@@ -232,9 +232,10 @@ class Lanraragi extends ComicSource {
         if (newonly !== null && newonly !== undefined) add('newonly', newonly)
         if (untaggedonly !== null && untaggedonly !== undefined) add('untaggedonly', untaggedonly)
         if (groupby !== null && groupby !== undefined) add('groupby_tanks', groupby)
+        add('_t', `${Date.now()}_${Math.floor(Math.random() * 1000000)}`)
 
         const url = `${base}/api/search/random?${qp.join('&')}`
-        const res = await Network.get(url, this.headers)
+        const res = await Network.get(url, { ...this.headers, 'cache-time': 'no' })
         if (res.status !== 200) throw `Invalid status code: ${res.status}`
         const data = JSON.parse(res.body)
         const list = Array.isArray(data.data) ? data.data : []
@@ -254,13 +255,13 @@ class Lanraragi extends ComicSource {
         const maxPage = list.length === 0
             ? page
             : (typeof data.recordsTotal === 'number'
-                ? (data.recordsTotal <= count ? 1 : page + 1)
+                ? (data.recordsTotal <= count ? 1 : Math.max(page + 1, Math.ceil(data.recordsTotal / count)))
                 : (list.length < count ? page : page + 1))
 
         return { comics: items.map(item => this._parseArchiveItem(item, base)), maxPage }
     }
 
-    async _fetchPagedSearch({ page = 1, category = null, sortby = 'date_added', order = 'desc', pageSizeKey = 'search_page_size' } = {}) {
+    async _fetchPagedSearch({ page = 1, category = null, sortby = 'date_added', order = 'desc', pageSizeKey = 'search_page_size', bypassCache = false } = {}) {
         const base = (this.baseUrl || '').replace(/\/$/, '')
         const p = (typeof page === 'number' && page > 0) ? Math.floor(page) : 1
         const savedSize = Number(this.loadData(pageSizeKey) || 0)
@@ -274,7 +275,8 @@ class Lanraragi extends ComicSource {
         add('start', String(start))
 
         const url = `${base}/api/search?${qp.join('&')}`
-        const res = await Network.get(url, this.headers)
+        const reqHeaders = bypassCache ? { ...this.headers, 'cache-time': 'no' } : this.headers
+        const res = await Network.get(url, reqHeaders)
         if (res.status !== 200) throw `Invalid status code: ${res.status}`
         const data = JSON.parse(res.body)
         const list = Array.isArray(data.data) ? data.data : []
@@ -319,6 +321,7 @@ class Lanraragi extends ComicSource {
                     sortby: 'date_added',
                     order: 'desc',
                     pageSizeKey: 'explore_home_page_size',
+                    bypassCache: currentPage === 1,
                 })
 
                 if (currentPage === 1) {
@@ -358,12 +361,29 @@ class Lanraragi extends ComicSource {
     }
 
     categoryComics = {
+        optionList: [
+            {
+                label: "随机",
+                showWhen: ["随机浏览"],
+                options: [
+                    "all-全部随机",
+                    "batch1-换一批①",
+                    "batch2-换一批②",
+                    "batch3-换一批③",
+                    "new-仅新漫画",
+                    "untagged-仅未打标签",
+                ],
+            },
+        ],
         load: async (category, param, options, page) => {
             const currentPage = (typeof page === 'number' && page > 0) ? page : 1
             if (param === '__random__' || category === '随机浏览') {
+                const opt = Array.isArray(options) && options.length > 0 ? String(options[0]) : 'all'
                 return await this._fetchRandomComics({
                     page: currentPage,
-                    seenKey: '_categoryRandomSeenIds',
+                    newonly: opt === 'new' ? 'true' : null,
+                    untaggedonly: opt === 'untagged' ? 'true' : null,
+                    seenKey: '_categoryRandomSeenIds_' + opt,
                 })
             }
             if (param === '__home__' || category === '首页') {
