@@ -27,6 +27,7 @@
 | 名称 | Key | 版本 | 源脚本（Raw / jsDelivr） | 说明 |
 | :--- | :--- | :---: | :--- | :--- |
 | 紳士漫畫 | `wnacg` | `1.0.7` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/wnacg.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/wnacg.js) | 适配 `wnacglink.com` / `wnacglink.net` 自动刷新域名；支持 WebView 手动滑块登录、Cookie 登录及多域名 Cookie 同步 |
+| nhentai | `nhentai` | `1.1.3` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/nhentai.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/nhentai.js) | 切换至官方 API v2；修复 WebView 登录跳转判定与 `access_token` / `localStorage` 同步；支持 Cookie / Token / API Key 登录 |
 
 ---
 
@@ -43,6 +44,10 @@
 ### 使用提示（紳士漫畫）
 - **域名刷新**：默认使用当前可用主域名；若日后主域变更，进入该源的「设置 → 刷新域名列表」即可自动从最新地址发布页同步线路。
 - **账号登录**：因站点启用了滑块验证，点击登录后会打开内置 WebView，手动输入账号密码并完成滑块验证即可自动捕获并同步 Cookie；若所在平台不方便使用 WebView，也可切换为 Cookie 登录模式粘贴浏览器 Cookie。
+
+### 使用提示（nhentai）
+- **WebView 登录（推荐）**：点击登录后会自动跳转到登录页并重定向至收藏页，按提示完成人机验证和登录即可自动捕获 `access_token`。
+- **Cookie / Token / API Key 登录**：若 WebView 无法获取 Cookie，可切换 Cookie 登录，直接粘贴浏览器整段 `Cookie`、单独的 `access_token` 值，或在源设置中填写 `API Key`。
 
 ---
 
