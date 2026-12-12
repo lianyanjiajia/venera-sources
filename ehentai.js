@@ -7,7 +7,7 @@ class Ehentai extends ComicSource {
     // unique id of the source
     key = "ehentai"
 
-    version = "1.2.3"
+    version = "1.2.4"
 
     minAppVersion = "1.5.3"
 
@@ -456,8 +456,9 @@ class Ehentai extends ComicSource {
                 showWhen: ["AI精选"],
                 options: [
                     "jp-日文精选(16-120页)",
-                    "jp_all-日文全部",
+                    "jp_comic-日文漫画(comic标签)",
                     "jp_pure-纯日文(排除中英)",
+                    "jp_all-日文全部",
                 ],
             },
             {
@@ -489,15 +490,22 @@ class Ehentai extends ComicSource {
                 firstUrl = `${this.baseUrl}/watched`;
             } else {
                 const mode = (Array.isArray(options) && options[0]) ? String(options[0]) : "jp";
-                const minStars = (Array.isArray(options) && options[1] !== undefined) ? String(options[1]) : "4";
-                let query = 'other:"ai generated$" language:japanese$ -other:"speechless$"';
-                let extra = "&f_spf=16&f_spt=120";
-                if (mode === "jp_all") {
-                    query = 'other:"ai generated$" language:japanese$ -other:"speechless$"';
-                    extra = "";
+                const minStars = (Array.isArray(options) && options[1] !== undefined && options[1] !== null) ? String(options[1]) : "4";
+                // f_cats=960 includes Misc(1)+Doujinshi(2)+Manga(4)+ArtistCG(8)+GameCG(16)+ImageSet(32)
+                // and is non-zero so EH overrides account Excluded Categories (where Misc is often hidden).
+                // advsearch=1&f_sfl=on&f_sft=on disables account custom Language/Tag filters for this curated feed.
+                const baseParams = "&f_cats=960&advsearch=1&f_sfl=on&f_sft=on";
+                let query = 'other:"ai generated$" language:japanese$ -language:speechless$';
+                let extra = baseParams + "&f_spf=16&f_spt=120";
+                if (mode === "jp_comic") {
+                    query = 'other:"ai generated$" other:"comic$" -language:translated$ -language:chinese$ -language:english$ -language:korean$ -language:speechless$';
+                    extra = baseParams;
                 } else if (mode === "jp_pure") {
-                    query = 'other:"ai generated$" language:japanese$ -language:chinese$ -language:english$ -other:"speechless$"';
-                    extra = "";
+                    query = 'other:"ai generated$" language:japanese$ -language:chinese$ -language:english$ -language:speechless$';
+                    extra = baseParams + "&f_spf=16&f_spt=120";
+                } else if (mode === "jp_all") {
+                    query = 'other:"ai generated$" language:japanese$ -language:speechless$';
+                    extra = baseParams;
                 }
                 if (minStars && minStars !== "0") {
                     extra += `&f_srdd=${encodeURIComponent(minStars)}`;

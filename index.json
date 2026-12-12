@@ -24,8 +24,8 @@
     "name": "ehentai",
     "fileName": "ehentai.js",
     "key": "ehentai",
-    "version": "1.2.3",
-    "description": "E-Hentai / ExHentai 漫画源（探索保留 eh latest，分类新增日文「AI精选」、Popular、Watched，支持 Extended 布局与多收藏夹）"
+    "version": "1.2.4",
+    "description": "E-Hentai / ExHentai 漫画源（探索保留 eh latest，分类含日文「AI精选」/Popular/Watched，AI精选自动绕过账号 Misc/语言/标签屏蔽并新增 comic 漫画筛选）"
   },
   {
     "name": "Picacg",

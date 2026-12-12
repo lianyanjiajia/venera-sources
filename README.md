@@ -29,7 +29,7 @@
 | 紳士漫畫 | `wnacg` | `1.0.7` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/wnacg.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/wnacg.js) | 适配 `wnacglink.com` / `wnacglink.net` 自动刷新域名；支持 WebView 手动滑块登录、Cookie 登录及多域名 Cookie 同步 |
 | nhentai | `nhentai` | `1.1.5` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/nhentai.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/nhentai.js) | 切换至官方 API v2；修复 WebView / Cookie / API Key 登录；支持同步官网账户 Tag 屏蔽（黑名单） |
 | Lanraragi | `lanraragi` | `1.2.7` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/lanraragi.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/lanraragi.js) | 探索页上下混排（「随机浏览」+「首页」无限下滑），绕过客户端缓存支持真随机刷新，查看更多带「换一批」与分页；网络收藏支持自定义分类 |
-| ehentai | `ehentai` | `1.2.3` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/ehentai.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/ehentai.js) | E-Hentai / ExHentai 漫画源；探索保留 `eh latest`，分类新增日文「AI精选」（过滤纯图集）及 `Popular` / `Watched` |
+| ehentai | `ehentai` | `1.2.4` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/ehentai.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/ehentai.js) | E-Hentai / ExHentai 漫画源；探索保留 `eh latest`，分类含日文「AI精选」（自动绕过账号 Misc/语言/标签屏蔽并新增 `comic` 标签筛选）与 `Popular` / `Watched` |
 | Picacg | `picacg` | `1.0.7` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/picacg.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/picacg.js) | 哔咔漫画；探索仅保留 `Picacg Latest`，随机推荐及日/周/月榜移至分类（支持换一批），含登录与图床修复 |
 | 禁漫天堂 | `jm` | `1.9.4` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/jm.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/jm.js) | 禁漫天堂（基于 Venera-Next 活跃维护版 v1.9.4，含多线路/图床回退、每日签到及登录过期重登） |
 | hitomi.la | `hitomi` | `1.1.4` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/hitomi.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/hitomi.js) | hitomi.la 漫画源，全站（探索、分类、排行、搜索、相关推荐）仅显示日语和中文作品，图片切换为 WebP 格式兼容各设备解码 |
@@ -63,7 +63,7 @@
 - **网络收藏显示自定义分类**：Venera 只有在源处于「已登录」状态时才会显示「网络收藏」页。先在源设置填好服务器 `API`，再到账号页点登录（输入你的 `APIKEY`；若服务端未设密码可填 `none`）即可在网络收藏里看到并管理 LANraragi 的静态自定义分类（如 `fav1`），支持新建/删除分类及移入/移出漫画。
 
 ### 使用提示（ehentai）
-- **探索与分类**：探索页仅保留 `eh latest`；`Popular`、`Watched` 已移至 **分类 → ehentai**，并新增 **「AI精选」**（仅搜日文，默认排除 `speechless`、16–120 页、4 星以上，顶部芯片可一键切换「日文精选」「日文全部」「纯日文(排除中英)」和最低评分）。
+- **探索与分类**：探索页仅保留 `eh latest`；`Popular`、`Watched` 已移至 **分类 → ehentai**，并新增 **「AI精选」**（自带 `f_cats=960&advsearch=1&f_sfl=on&f_sft=on`，自动绕过账号默认屏蔽的 `Misc` 分类、日语排除和 `AI` 标签隐藏；默认排除 `speechless`、16–120 页、4 星以上，顶部芯片可一键切换「日文精选」「日文漫画(comic标签)」「纯日文(排除中英)」「日文全部」和最低评分）。
 
 ### 使用提示（hitomi.la）
 - **图片格式兼容性**：封面、详情页缩略图与章节正文均已切换为 `WebP` 格式，以修复部分设备因无法解码 `AVIF` 导致 `Invalid image data` 报错的问题。
