@@ -40,5 +40,12 @@
     "key": "jm",
     "version": "1.9.4",
     "description": "禁漫天堂（基于 Venera-Next 活跃维护版 v1.9.4，含多线路与图床回退、每日签到及登录过期自动重登）"
+  },
+  {
+    "name": "hitomi.la",
+    "fileName": "hitomi.js",
+    "key": "hitomi",
+    "version": "1.1.3",
+    "description": "hitomi.la 漫画源（全站仅显示日语与中文作品，支持探索、分类、排行、搜索及标签建议）"
   }
 ]
