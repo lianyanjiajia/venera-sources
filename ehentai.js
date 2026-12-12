@@ -7,7 +7,7 @@ class Ehentai extends ComicSource {
     // unique id of the source
     key = "ehentai"
 
-    version = "1.2.4"
+    version = "1.2.5"
 
     minAppVersion = "1.5.3"
 
@@ -574,25 +574,59 @@ class Ehentai extends ComicSource {
          * @returns {Promise<{comics: Comic[], maxPage: number}>}
          */
         loadNext: async (keyword, options, next) => {
-            let category = JSON.parse(options[0]);
+            let category = [];
+            try {
+                category = options[0] ? JSON.parse(options[0]) : [];
+            } catch (_) {
+                category = [];
+            }
             let stars = options[1];
             let language = options[2];
-            let fcats = 1023
+            let advFlags = [];
+            try {
+                advFlags = options[3] ? JSON.parse(options[3]) : [];
+            } catch (_) {
+                advFlags = [];
+            }
+            if (!Array.isArray(advFlags)) {
+                advFlags = advFlags ? [advFlags] : [];
+            }
+            let fcats = 1023;
             if (!Array.isArray(category)) {
                 category = [category];
             }
-            for(let c of category) {
-                fcats -= 1 << Number(c)
+            for (let c of category) {
+                fcats -= 1 << Number(c);
             }
-            if(language && !keyword.includes("language:")) {
-                keyword += ` language:${language}`
+            if (fcats < 0) {
+                fcats = 0;
             }
-            let url = `${this.baseUrl}/?f_search=${encodeURIComponent(keyword)}`
-            if(fcats) {
-                url += `&f_cats=${fcats}`
+            if (language && !keyword.includes("language:")) {
+                keyword += ` language:${language}`;
             }
-            if(stars) {
-                url += `&f_srdd=${stars}`
+            // Always send f_cats (including f_cats=0) so EH/ExHentai overrides account Excluded Categories.
+            let url = `${this.baseUrl}/?f_search=${encodeURIComponent(keyword)}&f_cats=${fcats}`;
+            let hasAdv = false;
+            if (stars && stars !== "0") {
+                url += `&f_srdd=${encodeURIComponent(stars)}`;
+                hasAdv = true;
+            }
+            const flagSet = new Set();
+            const allowedAdv = new Set(["f_sfl", "f_sft", "f_sfu", "f_sh", "f_sto"]);
+            for (let flag of advFlags) {
+                if (allowedAdv.has(flag)) {
+                    flagSet.add(flag);
+                }
+            }
+            if (language) {
+                flagSet.add("f_sfl");
+            }
+            for (let flag of flagSet) {
+                url += `&${flag}=on`;
+                hasAdv = true;
+            }
+            if (hasAdv) {
+                url += "&advsearch=1";
             }
             return this.getGalleries(next ?? url, false);
         },
@@ -651,6 +685,18 @@ class Ehentai extends ComicSource {
                 ],
                 // option label
                 label: "Language",
+            },
+            {
+                type: "multi-select",
+                options: [
+                    "f_sfl-忽略账号语言屏蔽",
+                    "f_sft-忽略账号标签屏蔽",
+                    "f_sfu-忽略账号上传者屏蔽",
+                    "f_sh-显示已删除画廊",
+                    "f_sto-仅显示含种子画廊",
+                ],
+                label: "Advanced",
+                default: [],
             },
         ],
 
@@ -1573,6 +1619,7 @@ class Ehentai extends ComicSource {
             "Category": "分类",
             "Min Stars": "最少星星",
             "Language": "语言",
+            "Advanced": "高级搜索",
             "H@H Original": "H@H 原版",
             "H@H 800x": "H@H 800x",
             "H@H 1280x": "H@H 1280x", 
@@ -1610,6 +1657,7 @@ class Ehentai extends ComicSource {
             "Category": "分類",
             "Min Stars": "最少星星",
             "Language": "語言",
+            "Advanced": "進階搜尋",
             "H@H Original": "H@H 原版",
             "H@H 800x": "H@H 800x",
             "H@H 1280x": "H@H 1280x",
@@ -1647,6 +1695,7 @@ class Ehentai extends ComicSource {
             "Category": "Category",
             "Min Stars": "Min Stars",
             "Language": "Language",
+            "Advanced": "Advanced",
             "H@H Original": "H@H Original",
             "H@H 800x": "H@H 800x",
             "H@H 1280x": "H@H 1280x",
