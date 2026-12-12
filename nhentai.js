@@ -7,7 +7,7 @@ class Nhentai extends ComicSource {
     // unique id of the source
     key = "nhentai"
 
-    version = "1.1.4"
+    version = "1.1.5"
 
     minAppVersion = "1.0.0"
 
@@ -45,27 +45,43 @@ class Nhentai extends ComicSource {
     // [Optional] account related
     account = {
         loginWithWebview: {
-            url: "https://nhentai.net/login/?next=/favorites/",
+            url: "https://nhentai.net/login/",
             checkStatus: (url, title) => {
                 let normalizedUrl = String(url || "").split("#")[0].split("?")[0]
                 let normalizedTitle = String(title || "").trim().toLowerCase()
-                if (normalizedUrl.includes("/login")
-                    || normalizedUrl.includes("/register")
-                    || normalizedTitle.includes("just a moment")
+
+                const isCloudflare = normalizedTitle.includes("just a moment")
                     || normalizedTitle.includes("attention required")
-                    || normalizedTitle.includes("login")) {
+                    || normalizedTitle.includes("cloudflare")
+                if (isCloudflare) {
                     return false
                 }
-                let reachedAuthenticatedPage = normalizedUrl === this.baseUrl
+
+                const isAuthTitle = Boolean(normalizedTitle)
+                    && normalizedTitle !== "webview"
+                    && !normalizedTitle.includes("login")
+                    && !normalizedTitle.includes("log in")
+                    && !normalizedTitle.includes("sign in")
+                    && !normalizedTitle.includes("register")
+                    && !normalizedTitle.includes("sign up")
+                    && !normalizedTitle.includes("reset")
+                    && !normalizedTitle.includes("password")
+                    && !normalizedTitle.includes("error")
+                    && !normalizedTitle.includes("403")
+                    && !normalizedTitle.includes("404")
+                    && (
+                        normalizedTitle.includes("nhentai")
+                        || normalizedTitle.includes("favorites")
+                    )
+
+                const reachedAuthenticatedPage = normalizedUrl === this.baseUrl
                     || normalizedUrl === `${this.baseUrl}/`
                     || normalizedUrl === `${this.baseUrl}/favorites`
                     || normalizedUrl.startsWith(`${this.baseUrl}/favorites/`)
                     || normalizedUrl.startsWith(`${this.baseUrl}/user/`)
                     || normalizedUrl.startsWith(`${this.baseUrl}/users/`)
-                let loginCompletedWithoutRedirect = normalizedTitle.includes(
-                    "nhentai: hentai doujinshi and manga"
-                )
-                return reachedAuthenticatedPage || loginCompletedWithoutRedirect
+
+                return isAuthTitle || reachedAuthenticatedPage
             },
             onLoginSuccess: async () => {
                 await this.persistAuthFromCookies()
