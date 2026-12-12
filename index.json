@@ -19,5 +19,12 @@
     "key": "lanraragi",
     "version": "1.2.7",
     "description": "LANraragi 本地漫画服务器源（探索页上下混排「随机浏览」+「首页」、绕过 GET 缓存确保每次刷新重新随机、随机查看更多支持换一批按钮、网络收藏显示自定义分类）"
+  },
+  {
+    "name": "ehentai",
+    "fileName": "ehentai.js",
+    "key": "ehentai",
+    "version": "1.2.1",
+    "description": "E-Hentai / ExHentai 漫画源（支持 Extended 列表布局、WebView 与 Cookie 登录、订阅列表及多收藏夹）"
   }
 ]
