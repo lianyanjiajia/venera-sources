@@ -33,7 +33,7 @@
 | Picacg | `picacg` | `1.0.7` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/picacg.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/picacg.js) | 哔咔漫画；探索仅保留 `Picacg Latest`，随机推荐及日/周/月榜移至分类（支持换一批），含登录与图床修复 |
 | 禁漫天堂 | `jm` | `1.9.4` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/jm.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/jm.js) | 禁漫天堂（基于 Venera-Next 活跃维护版 v1.9.4，含多线路/图床回退、每日签到及登录过期重登） |
 | hitomi.la | `hitomi` | `1.1.4` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/hitomi.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/hitomi.js) | hitomi.la 漫画源，全站（探索、分类、排行、搜索、相关推荐）仅显示日语和中文作品，图片切换为 WebP 格式兼容各设备解码 |
-| DLsite 同人(漫画/CG) | `dlsite` | `1.0.0` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/dlsite.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/dlsite.js) | DLsite 男性向 18X 同人（漫画 MNG + CG ICG）；支持新作、分类/榜单、站内搜索与官方试阅浏览，详情页提供去装饰纯标题/RJ号/社团/画师 Tag（长按复制可粘贴至全源聚合搜索） |
+| DLsite 同人(漫画/CG) | `dlsite` | `1.0.1` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/dlsite.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/dlsite.js) | DLsite 男性向 18X 同人（漫画 MNG + CG ICG）；探索页按分区展示（最新漫画/CG + 排行榜，带查看更多），支持站内搜索与官方试阅浏览，详情页提供去装饰纯标题/RJ号/社团/画师 Tag（长按复制可粘贴至全源聚合搜索） |
 
 ---
 
@@ -72,6 +72,7 @@
 - **双语过滤**：探索、分类（含日语/汉语和各类型）、排行榜、默认搜索及详情页相关推荐均已默认只显示**日语和中文**作品（若在搜索框主动输入 `language:english` 等语言标签仍可按指定语言检索）。
 
 ### 使用提示（DLsite 同人）
+- **分区探索与查看更多**：探索页采用与紳士漫畫相同的多分区展示（「最新同人漫画」「最新同人CG」「漫画排行榜」「CG排行榜」），点击每区右上角「查看更多」即可进入完整分页或榜单页。
 - **快捷复制进行全源聚合搜索**：在作品详情页顶部专门生成了 **`标题`**（自动去除 `【期間限定】` / `【○%OFF】` 等促销装饰括号的纯标题 + 原标题 + 系列名）、**`RJ号`**、**`社团`** 与 **`画师/作者`** 标签组；在 Venera-Next 中**长按任意标签即可自动复制**，随后点全局搜索框粘贴就能在全部漫画源中聚合搜索该作品、社团或画师。
 - **站内直达与官方试阅**：点击 `社团` / `画师/作者` / `标题` / `标签` 可直接在 DLsite 源内按社团、作者或关键词继续检索；点击「开始阅读」可浏览 DLsite 官方全部试阅样图（`image_samples`）。
 

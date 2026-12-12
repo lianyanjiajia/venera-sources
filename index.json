@@ -52,7 +52,7 @@
     "name": "DLsite 同人(漫画/CG)",
     "fileName": "dlsite.js",
     "key": "dlsite",
-    "version": "1.0.0",
-    "description": "DLsite 男性向 18X 同人分区（漫画 MNG / CG ICG），支持新作探索、分类筛选、多时段榜单、站内搜索与官方试阅图浏览；详情页将清洗标题、RJ号、社团与画师/作者写入 Tag，方便长按复制去全源聚合搜索"
+    "version": "1.0.1",
+    "description": "DLsite 男性向 18X 同人分区（漫画 MNG / CG ICG），探索页按绅士漫画式分区展示（最新同人漫画 / 最新同人CG / 漫画排行榜 / CG排行榜，各区带「查看更多」），支持官方试阅图浏览与清洗标题/RJ号/社团/画师 Tag 长按复制聚合搜索"
   }
 ]

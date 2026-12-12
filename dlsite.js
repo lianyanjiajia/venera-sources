@@ -3,7 +3,7 @@ class DLsiteManiax extends ComicSource {
 
   key = "dlsite";
 
-  version = "1.0.0";
+  version = "1.0.1";
 
   minAppVersion = "1.4.6";
 
@@ -380,17 +380,74 @@ class DLsiteManiax extends ComicSource {
 
   explore = [
     {
-      title: "DLsite 最新",
-      type: "multiPageComicList",
+      title: "DLsite 同人",
+      type: "multiPartPage",
       load: async (page) => {
-        const p = typeof page === "number" && page > 0 ? Math.floor(page) : 1;
-        const url = this._buildFsrUrl({
-          workType: "ALL",
-          order: "release_d",
-          page: p,
-        });
-        const html = await this._fetchText(url);
-        return this._parseFsrHtml(html, p);
+        const sections = [
+          {
+            title: "最新同人漫画",
+            viewMore: "category:同人漫画 (MNG)@MNG",
+            load: async () => {
+              const html = await this._fetchText(
+                this._buildFsrUrl({ workType: "MNG", order: "release_d", page: 1 })
+              );
+              return this._parseFsrHtml(html, 1).comics;
+            },
+          },
+          {
+            title: "最新同人CG",
+            viewMore: "category:同人CG (ICG)@ICG",
+            load: async () => {
+              const html = await this._fetchText(
+                this._buildFsrUrl({ workType: "ICG", order: "release_d", page: 1 })
+              );
+              return this._parseFsrHtml(html, 1).comics;
+            },
+          },
+          {
+            title: "漫画排行榜",
+            viewMore: "category:漫画排行榜@rank_comic",
+            load: async () => {
+              const html = await this._fetchText(
+                "https://www.dlsite.com/maniax/ranking/day?category=comic"
+              );
+              return this._parseRankingHtml(html).comics;
+            },
+          },
+          {
+            title: "CG排行榜",
+            viewMore: "category:CG排行榜@rank_cg",
+            load: async () => {
+              const html = await this._fetchText(
+                "https://www.dlsite.com/maniax/ranking/day?category=cg"
+              );
+              return this._parseRankingHtml(html).comics;
+            },
+          },
+        ];
+
+        const settled = await Promise.allSettled(sections.map((s) => s.load()));
+        const parts = [];
+        let firstErr = null;
+        for (let i = 0; i < settled.length; i++) {
+          const r = settled[i];
+          if (r.status === "fulfilled") {
+            const list = Array.isArray(r.value) ? r.value.slice(0, 12) : [];
+            if (list.length > 0) {
+              parts.push({
+                title: sections[i].title,
+                comics: list,
+                viewMore: sections[i].viewMore,
+              });
+            }
+          } else if (!firstErr) {
+            firstErr = r.reason;
+          }
+        }
+        if (parts.length === 0) {
+          throw firstErr || new Error("未能加载 DLsite 分区列表");
+        }
+        return parts;
       },
     },
   ];
