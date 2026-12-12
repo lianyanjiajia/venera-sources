@@ -28,6 +28,7 @@
 | :--- | :--- | :---: | :--- | :--- |
 | 紳士漫畫 | `wnacg` | `1.0.7` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/wnacg.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/wnacg.js) | 适配 `wnacglink.com` / `wnacglink.net` 自动刷新域名；支持 WebView 手动滑块登录、Cookie 登录及多域名 Cookie 同步 |
 | nhentai | `nhentai` | `1.1.3` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/nhentai.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/nhentai.js) | 切换至官方 API v2；修复 WebView 登录跳转判定与 `access_token` / `localStorage` 同步；支持 Cookie / Token / API Key 登录 |
+| Lanraragi | `lanraragi` | `1.2.4` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/lanraragi.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/lanraragi.js) | 新增探索页「随机浏览」、搜索「随机」排序，以及源设置「随机浏览每页数量」配置 |
 
 ---
 
@@ -48,6 +49,10 @@
 ### 使用提示（nhentai）
 - **WebView 登录（推荐）**：点击登录后会自动跳转到登录页并重定向至收藏页，按提示完成人机验证和登录即可自动捕获 `access_token`。
 - **Cookie / Token / API Key 登录**：若 WebView 无法获取 Cookie，可切换 Cookie 登录，直接粘贴浏览器整段 `Cookie`、单独的 `access_token` 值，或在源设置中填写 `API Key`。
+
+### 使用提示（Lanraragi）
+- **随机浏览**：进入探索页即可看到「Lanraragi」与「随机浏览」两个分页；在搜索页把排序设为「随机」也可按关键词/标签随机抽看。
+- **数量设置**：可在该源的「设置 → 随机浏览每页数量」调整每次随机拉取的条数（默认 `20`，范围 `1–100`）。
 
 ---
 
