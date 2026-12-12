@@ -24,7 +24,7 @@
     "name": "ehentai",
     "fileName": "ehentai.js",
     "key": "ehentai",
-    "version": "1.2.2",
-    "description": "E-Hentai / ExHentai 漫画源（探索保留 eh latest，分类新增「AI精选」、Popular、Watched，支持 Extended 布局与多收藏夹）"
+    "version": "1.2.3",
+    "description": "E-Hentai / ExHentai 漫画源（探索保留 eh latest，分类新增日文「AI精选」、Popular、Watched，支持 Extended 布局与多收藏夹）"
   }
 ]

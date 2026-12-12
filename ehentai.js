@@ -7,7 +7,7 @@ class Ehentai extends ComicSource {
     // unique id of the source
     key = "ehentai"
 
-    version = "1.2.2"
+    version = "1.2.3"
 
     minAppVersion = "1.5.3"
 
@@ -455,10 +455,9 @@ class Ehentai extends ComicSource {
                 label: "筛选",
                 showWhen: ["AI精选"],
                 options: [
-                    "zh-中文精选(16-120页)",
-                    "zh_trans-汉化本子",
-                    "trans-全语种翻译",
-                    "all-全语种(16-120页)",
+                    "jp-日文精选(16-120页)",
+                    "jp_all-日文全部",
+                    "jp_pure-纯日文(排除中英)",
                 ],
             },
             {
@@ -489,19 +488,16 @@ class Ehentai extends ComicSource {
             } else if (param === "watched" || category === "Watched") {
                 firstUrl = `${this.baseUrl}/watched`;
             } else {
-                const mode = (Array.isArray(options) && options[0]) ? String(options[0]) : "zh";
+                const mode = (Array.isArray(options) && options[0]) ? String(options[0]) : "jp";
                 const minStars = (Array.isArray(options) && options[1] !== undefined) ? String(options[1]) : "4";
-                let query = 'other:"ai generated$" language:chinese$ -other:"speechless$"';
+                let query = 'other:"ai generated$" language:japanese$ -other:"speechless$"';
                 let extra = "&f_spf=16&f_spt=120";
-                if (mode === "zh_trans") {
-                    query = 'other:"ai generated$" language:chinese$ language:translated$ -other:"speechless$"';
+                if (mode === "jp_all") {
+                    query = 'other:"ai generated$" language:japanese$ -other:"speechless$"';
                     extra = "";
-                } else if (mode === "trans") {
-                    query = 'other:"ai generated$" language:translated$ -other:"speechless$"';
+                } else if (mode === "jp_pure") {
+                    query = 'other:"ai generated$" language:japanese$ -language:chinese$ -language:english$ -other:"speechless$"';
                     extra = "";
-                } else if (mode === "all") {
-                    query = 'other:"ai generated$" -other:"speechless$"';
-                    extra = "&f_spf=16&f_spt=120";
                 }
                 if (minStars && minStars !== "0") {
                     extra += `&f_srdd=${encodeURIComponent(minStars)}`;

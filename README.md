@@ -29,7 +29,7 @@
 | 紳士漫畫 | `wnacg` | `1.0.7` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/wnacg.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/wnacg.js) | 适配 `wnacglink.com` / `wnacglink.net` 自动刷新域名；支持 WebView 手动滑块登录、Cookie 登录及多域名 Cookie 同步 |
 | nhentai | `nhentai` | `1.1.5` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/nhentai.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/nhentai.js) | 切换至官方 API v2；修复 WebView / Cookie / API Key 登录；支持同步官网账户 Tag 屏蔽（黑名单） |
 | Lanraragi | `lanraragi` | `1.2.7` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/lanraragi.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/lanraragi.js) | 探索页上下混排（「随机浏览」+「首页」无限下滑），绕过客户端缓存支持真随机刷新，查看更多带「换一批」与分页；网络收藏支持自定义分类 |
-| ehentai | `ehentai` | `1.2.2` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/ehentai.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/ehentai.js) | E-Hentai / ExHentai 漫画源；探索保留 `eh latest`，分类新增「AI精选」（过滤纯图集）及 `Popular` / `Watched` |
+| ehentai | `ehentai` | `1.2.3` | [Raw](https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/ehentai.js) / [jsDelivr](https://cdn.jsdelivr.net/gh/lianyanjiajia/venera-sources@main/ehentai.js) | E-Hentai / ExHentai 漫画源；探索保留 `eh latest`，分类新增日文「AI精选」（过滤纯图集）及 `Popular` / `Watched` |
 
 ---
 
@@ -60,7 +60,7 @@
 - **网络收藏显示自定义分类**：Venera 只有在源处于「已登录」状态时才会显示「网络收藏」页。先在源设置填好服务器 `API`，再到账号页点登录（输入你的 `APIKEY`；若服务端未设密码可填 `none`）即可在网络收藏里看到并管理 LANraragi 的静态自定义分类（如 `fav1`），支持新建/删除分类及移入/移出漫画。
 
 ### 使用提示（ehentai）
-- **探索与分类**：探索页仅保留 `eh latest`；`Popular`、`Watched` 已移至 **分类 → ehentai**，并新增 **「AI精选」**（默认按中文、排除 `speechless`、16–120 页、4 星以上过滤纯图集，顶部芯片可一键切换「汉化本子」「全语种翻译」「全语种」和最低评分）。
+- **探索与分类**：探索页仅保留 `eh latest`；`Popular`、`Watched` 已移至 **分类 → ehentai**，并新增 **「AI精选」**（仅搜日文，默认排除 `speechless`、16–120 页、4 星以上，顶部芯片可一键切换「日文精选」「日文全部」「纯日文(排除中英)」和最低评分）。
 
 ---
 
