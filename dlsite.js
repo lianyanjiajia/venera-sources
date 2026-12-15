@@ -3,7 +3,7 @@ class DLsiteManiax extends ComicSource {
 
   key = "dlsite";
 
-  version = "1.0.1";
+  version = "1.0.2";
 
   minAppVersion = "1.4.6";
 
@@ -551,11 +551,21 @@ class DLsiteManiax extends ComicSource {
 
   search = {
     load: async (keyword, options, page) => {
+      const unwrapOption = (val, def) => {
+        if (val === undefined || val === null) return def;
+        let s = String(val).trim();
+        if (s.length >= 2 && s.startsWith('"') && s.endsWith('"')) {
+          try {
+            s = String(JSON.parse(s)).trim();
+          } catch (_) {
+            s = s.slice(1, -1).trim();
+          }
+        }
+        return s || def;
+      };
       const p = typeof page === "number" && page > 0 ? Math.floor(page) : 1;
-      const workType =
-        Array.isArray(options) && options[0] ? String(options[0]) : "ALL";
-      const order =
-        Array.isArray(options) && options[1] ? String(options[1]) : "trend";
+      const workType = unwrapOption(Array.isArray(options) ? options[0] : null, "ALL");
+      const order = unwrapOption(Array.isArray(options) ? options[1] : null, "trend");
       const raw = String(keyword || "").trim();
 
       let maker = "";
@@ -591,7 +601,6 @@ class DLsiteManiax extends ComicSource {
         type: "select",
         options: ["ALL-漫画 + CG", "MNG-仅同人漫画", "ICG-仅同人CG"],
         label: "作品类型",
-        default: "ALL",
       },
       {
         type: "select",
@@ -603,7 +612,6 @@ class DLsiteManiax extends ComicSource {
           "review_d-评价最多",
         ],
         label: "排序",
-        default: "trend",
       },
     ],
   };

@@ -17,8 +17,8 @@
     "name": "Lanraragi",
     "fileName": "lanraragi.js",
     "key": "lanraragi",
-    "version": "1.2.7",
-    "description": "LANraragi 本地漫画服务器源（探索页上下混排「随机浏览」+「首页」、绕过 GET 缓存确保每次刷新重新随机、随机查看更多支持换一批按钮、网络收藏显示自定义分类）"
+    "version": "1.2.8",
+    "description": "LANraragi 本地漫画服务器源（探索页上下混排「随机浏览」+「首页」、修复搜索选项默认值导致 400 错误、绕过 GET 缓存确保真随机、查看更多带换一批与分页、网络收藏显示自定义分类）"
   },
   {
     "name": "ehentai",
@@ -52,7 +52,7 @@
     "name": "DLsite 同人(漫画/CG)",
     "fileName": "dlsite.js",
     "key": "dlsite",
-    "version": "1.0.1",
-    "description": "DLsite 男性向 18X 同人分区（漫画 MNG / CG ICG），探索页按绅士漫画式分区展示（最新同人漫画 / 最新同人CG / 漫画排行榜 / CG排行榜，各区带「查看更多」），支持官方试阅图浏览与清洗标题/RJ号/社团/画师 Tag 长按复制聚合搜索"
+    "version": "1.0.2",
+    "description": "DLsite 男性向 18X 同人分区（漫画 MNG / CG ICG），探索页按绅士漫画式分区展示（最新同人漫画 / 最新同人CG / 漫画排行榜 / CG排行榜，各区带「查看更多」），修复搜索选项默认值兼容性并支持官方试阅图与清洗标题/RJ号/社团/画师 Tag 长按复制聚合搜索"
   }
 ]

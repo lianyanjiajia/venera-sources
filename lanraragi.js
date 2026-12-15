@@ -2,7 +2,7 @@
 class Lanraragi extends ComicSource {
     name = "Lanraragi"
     key = "lanraragi"
-    version = "1.2.7"
+    version = "1.2.8"
     minAppVersion = "1.4.0"
     url = "https://raw.githubusercontent.com/lianyanjiajia/venera-sources/main/lanraragi.js"
 
@@ -220,6 +220,26 @@ class Lanraragi extends ComicSource {
         })
     }
 
+    _normalizeOptionValue(v, def) {
+        if (v === undefined || v === null) return def
+        let s = String(v).trim()
+        if (s.length >= 2 && s.startsWith('"') && s.endsWith('"')) {
+            try { s = String(JSON.parse(s)).trim() } catch (_) { s = s.slice(1, -1).trim() }
+        }
+        const dashIdx = s.indexOf('-')
+        if (dashIdx > 0) {
+            s = s.slice(0, dashIdx).trim()
+        }
+        return s || def
+    }
+
+    _normalizeBoolParam(v, def) {
+        const s = this._normalizeOptionValue(v, def).toLowerCase()
+        if (s === 'true' || s === '1') return 'true'
+        if (s === 'false' || s === '0') return 'false'
+        return def
+    }
+
     async _fetchRandomComics({ page = 1, filter = '', newonly = null, untaggedonly = null, groupby = null, countOverride = null, seenKey = '_randomSeenIds' } = {}) {
         const base = (this.baseUrl || '').replace(/\/$/, '')
         const count = (typeof countOverride === 'number' && countOverride > 0)
@@ -229,9 +249,9 @@ class Lanraragi extends ComicSource {
         const add = (k, v) => qp.push(`${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
         add('count', count)
         if (filter) add('filter', filter)
-        if (newonly !== null && newonly !== undefined) add('newonly', newonly)
-        if (untaggedonly !== null && untaggedonly !== undefined) add('untaggedonly', untaggedonly)
-        if (groupby !== null && groupby !== undefined) add('groupby_tanks', groupby)
+        if (newonly !== null && newonly !== undefined) add('newonly', this._normalizeBoolParam(newonly, 'false'))
+        if (untaggedonly !== null && untaggedonly !== undefined) add('untaggedonly', this._normalizeBoolParam(untaggedonly, 'false'))
+        if (groupby !== null && groupby !== undefined) add('groupby_tanks', this._normalizeBoolParam(groupby, 'true'))
         add('_t', `${Date.now()}_${Math.floor(Math.random() * 1000000)}`)
 
         const url = `${base}/api/search/random?${qp.join('&')}`
@@ -407,28 +427,24 @@ class Lanraragi extends ComicSource {
     search = {
         load: async (keyword, options, page = 1) => {
             const base = (this.baseUrl || '').replace(/\/$/, '')
+            const p = (typeof page === 'number' && Number.isFinite(page) && page > 0) ? Math.floor(page) : 1
+            const kw = String(keyword || '').trim()
 
-            // Fetch all results once (start=-1), then page locally for consistent UX across servers
             const qp = []
             const add = (k, v) => qp.push(`${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
-            const pick = (key, def) => {
-                let v = options && (options[key])
-                if (typeof v === 'string') {
-                    const idx = v.indexOf('-');
-                    if (idx > 0) v = v.slice(0, idx)
-                }
-                return (v === undefined || v === null || v === '') ? def : v
-            }
+            const pick = (key, def) => this._normalizeOptionValue(options && options[key], def)
+
             const sortby = pick(0, 'title')
-            const order = pick(1, 'asc')
-            const newonly = String(pick(2, 'false'))
-            const untaggedonly = String(pick(3, 'false'))
-            const groupby = String(pick(4, 'true'))
+            const rawOrder = pick(1, 'asc').toLowerCase()
+            const order = (rawOrder === 'asc' || rawOrder === 'desc') ? rawOrder : 'asc'
+            const newonly = this._normalizeBoolParam(options && options[2], 'false')
+            const untaggedonly = this._normalizeBoolParam(options && options[3], 'false')
+            const groupby = this._normalizeBoolParam(options && options[4], 'true')
 
             if (sortby === 'random') {
                 return await this._fetchRandomComics({
-                    page,
-                    filter: (keyword || '').trim(),
+                    page: p,
+                    filter: kw,
                     newonly,
                     untaggedonly,
                     groupby,
@@ -436,20 +452,16 @@ class Lanraragi extends ComicSource {
                 })
             }
 
-            add('filter', (keyword || '').trim())
+            add('filter', kw)
             add('sortby', sortby)
             add('order', order)
             add('newonly', newonly)
             add('untaggedonly', untaggedonly)
             add('groupby_tanks', groupby)
 
-            const searchKey = 'search_start_' + encodeURIComponent(String(keyword || ''))
-            let start = 0
-            if (page === 1) {
-                this.saveData(searchKey, 0)
-            } else {
-                start = Number(this.loadData(searchKey) || 0)
-            }
+            const pageSizeKey = `search_page_size_${sortby}_${order}_${newonly}_${untaggedonly}_${groupby}_${encodeURIComponent(kw)}`
+            const savedSize = Number(this.loadData(pageSizeKey) || 0)
+            const start = p === 1 ? 0 : (savedSize > 0 ? (p - 1) * savedSize : 0)
             add('start', String(start))
 
             const url = `${base}/api/search?${qp.join('&')}`
@@ -458,30 +470,17 @@ class Lanraragi extends ComicSource {
             const data = JSON.parse(res.body)
             const list = Array.isArray(data.data) ? data.data : []
 
-            const comics = list.map(item => {
-                const cover = `${base}/api/archives/${item.arcid}/thumbnail`
-                const tags = this._cleanListTags(item.tags)
-                const tagRating = this._extractRatingFromTags(item.tags)
-                const stars = this._toStarsFromValue(tagRating ?? null)
-                return new Comic({
-                    id: item.arcid,
-                    title: item.title || item.filename || item.arcid,
-                    subTitle: '',
-                    cover,
-                    tags,
-                    description: '页数: ' + (item.pagecount || '') + ' | 新: ' + (item.isnew || '') + ' | 扩展: ' + (item.extension || ''),
-                    stars
-                })
-            })
+            const comics = list.map(item => this._parseArchiveItem(item, base))
 
             const returned = list.length
-            this.saveData(searchKey, start + returned)
-
+            if (p === 1 && returned > 0) {
+                this.saveData(pageSizeKey, returned)
+            }
+            const effectivePageSize = p === 1 ? (returned || 1) : (savedSize || returned || 1)
             const total = (typeof data.recordsFiltered === 'number' && data.recordsFiltered >= 0)
                 ? data.recordsFiltered
                 : (start + returned)
-            const serverPage = returned || 1
-            const maxPage = Math.max(1, Math.ceil(total / serverPage))
+            const maxPage = Math.max(1, Math.ceil(total / effectivePageSize))
             return { comics, maxPage }
         },
         loadNext: async (keyword, options, next) => {
@@ -489,11 +488,11 @@ class Lanraragi extends ComicSource {
             return await this.search.load(keyword, options, page)
         },
         optionList: [
-            { type: "select", options: ["title-按标题","date_added-最新添加","lastread-最近阅读","random-随机"], label: "sortby", default: "title" },
-            { type: "select", options: ["asc-升序","desc-降序"], label: "order", default: "asc" },
-            { type: "select", options: ["false-全部","true-仅新"], label: "newonly", default: "false" },
-            { type: "select", options: ["false-全部","true-仅未打标签"], label: "untaggedonly", default: "false" },
-            { type: "select", options: ["true-启用","false-禁用"], label: "groupby_tanks", default: "true" }
+            { type: "select", options: ["title-按标题","date_added-最新添加","lastread-最近阅读","random-随机"], label: "sortby" },
+            { type: "select", options: ["asc-升序","desc-降序"], label: "order" },
+            { type: "select", options: ["false-全部","true-仅新"], label: "newonly" },
+            { type: "select", options: ["false-全部","true-仅未打标签"], label: "untaggedonly" },
+            { type: "select", options: ["true-启用","false-禁用"], label: "groupby_tanks" }
         ],
         enableTagsSuggestions: false,
     }
